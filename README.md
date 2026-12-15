@@ -11,6 +11,7 @@ Working repository of **Soluciones Informaticas Universo** (Alejandro, Carlos, F
 | [docs/03-cruzair-baseline.md](docs/03-cruzair-baseline.md) | Cruzair today: website, company data, channels, brand, press |
 | [docs/04-approach.md](docs/04-approach.md) | How to approach them, and risks |
 | [docs/05-pitch-drafts.md](docs/05-pitch-drafts.md) | Spanish pitch texts (draft) |
+| [docs/Brief_Landing_Humberto_Roca_EN.md](docs/Brief_Landing_Humberto_Roca_EN.md) | Carlos's brief for the landing page (December 14) |
 | [research/comparable-systems.md](research/comparable-systems.md) | Companies that already use systems like the ones we would propose |
 | [docs/internal/](docs/internal/) | **Internal only.** Personal notes on the family and the full research export |
 
