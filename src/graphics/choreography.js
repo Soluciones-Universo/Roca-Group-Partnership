@@ -53,14 +53,7 @@ export function createChoreography(chapters) {
       track.value = null;
     }
   }
-  function landmarks(section) {
-    return tracks
-      .filter(
-        (track) => track.type !== "milestone" && section.contains(track.node),
-      )
-      .map(({ start, height, hold }) => start + (height + hold - view) / 2);
-  }
-  function render(scroll, bank) {
+  function render(scroll) {
     if (scroll === previous) return;
     previous = scroll;
     for (const track of tracks) {
@@ -80,35 +73,27 @@ export function createChoreography(chapters) {
               type === "copy" ? (0.64 - bottom) / 0.56 : (0.36 - bottom) / 0.34,
             ),
           );
-      const phase = arrive - leave - 1;
       const state =
         arrive === 0
           ? "before"
           : leave === 1
             ? "after"
-            : phase === 0
+            : arrive === 1 && leave === 0
               ? "settled"
               : null;
       if (state && track.value === state) continue;
       track.value = state;
       write(node, "--arrival", arrive.toFixed(4));
       write(node, "--departure", leave.toFixed(4));
-      write(node, "--roll", (bank * phase * 18).toFixed(3) + "deg");
       if (globe) globe.style.setProperty("--orbit-reveal", arrive.toFixed(4));
     }
   }
   function dispose() {
     for (const { node, globe } of tracks) {
-      for (const key of [
-        "--arrival",
-        "--departure",
-        "--roll",
-        "--rest",
-        "--pin",
-      ])
+      for (const key of ["--arrival", "--departure", "--rest", "--pin"])
         node.style.removeProperty(key);
       globe?.style.removeProperty("--orbit-reveal");
     }
   }
-  return { measure, landmarks, render, dispose };
+  return { measure, render, dispose };
 }
