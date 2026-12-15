@@ -2,6 +2,26 @@
 
 For the landing page. Checked on 2026-12-15 by opening each source. These are **third-party examples that show the market exists**. They are not our clients, partners or work.
 
+## Visit the systems (official pages)
+
+Opened in Chrome on 2026-12-15; all loaded. Vendor pages are for looking at the product; the evidence that a company uses it is in the tables below.
+
+| System | What it is | Page | Used by (see below) |
+| --- | --- | --- | --- |
+| Navitaire New Skies | Airline reservation and retailing core | https://www.navitaire.com/new-skies-reservation-system | Norse Atlantic, Breeze |
+| Navitaire Digital Platform | Web and app layer for airlines | https://www.navitaire.com/digital-platform | Vendor page |
+| Hitit Crane | Airline suite (reservations and more) | https://hitit.com/solutions-and-services/crane-solution-suite | PassionAir |
+| Sabre Mosaic | Airline retailing, payments, service | https://www.sabre.com/airline-mosaic/ | BoA uses Sabre distribution (not necessarily this product) |
+| Amadeus for airlines | Distribution and airline IT | https://amadeus.com/en/airlines/overview | Breeze (distribution) |
+| Breeze Airways | Example of an airline's own site on a bought core | https://www.flybreeze.com/ | - |
+| IBS iCargo | Air cargo management | https://www.ibsplc.com/solutions/icargo | Avianca Cargo, GOLLOG |
+| Swiss-AS AMOS | Aircraft maintenance management | https://www.swiss-as.com/amos-modules | Rionegro MRO, Avianca group |
+| IFS Aerospace | Maintenance and fleet planning | https://www.ifs.com/en/industries/aerospace-and-defense | Viva Air (historic) |
+| Solinftec, sugarcane | Field, harvest and logistics platform | https://www.solinftec.com/en-us/sugarcane-latam/ | Brazilian sugar-energy groups |
+| Lufthansa Systems | Airline software born inside an airline group | https://www.lhsystems.com/ | - |
+| Capital A | Group with maintenance, logistics and tech businesses | https://www.capitala.com/ | - |
+| Riyadh Air Sfeer | Founding-member programme | https://www.riyadhair.com/en/sfeer | - |
+
 ## 1. Passenger sales and reservations
 
 | Company | System | What the source shows | Source (date) |
