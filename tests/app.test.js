@@ -1,20 +1,38 @@
+import { routeAt } from "../src/graphics/route.js";
 import { crossingAt, chapterAt, shotAt } from "../src/graphics/shots.js";
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { DatabaseSync } from "node:sqlite";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-const dir = mkdtempSync(tmpdir() + "/altura-");
-const DB = dir + "/test.sqlite";
+import { readFileSync } from "node:fs";
 const server = spawn(process.execPath, ["server/index.js"], {
-  env: { ...process.env, DB, PORT: 5178, SLOTS: "2099-02-10T10:00" },
+  env: { ...process.env, PORT: 5178 },
+  stdio: ["ignore", "pipe", "inherit"],
+});
+const dev = spawn(process.execPath, ["server/index.js", "--dev"], {
+  env: { ...process.env, PORT: 5179 },
   stdio: ["ignore", "pipe", "inherit"],
 });
 let browser;
 try {
-  await once(server.stdout, "data");
+  await Promise.all([server, dev].map((s) => once(s.stdout, "data")));
+  for (const port of [5178, 5179]) {
+    const url = "http://127.0.0.1:" + port;
+    assert.equal((await fetch(url)).status, 200);
+    for (const path of [
+      "/docs/04-approach.md",
+      "/research/comparable-systems.md",
+      "/README.md",
+      "/api/slots",
+      "/api/book",
+      "/api/event",
+    ]) {
+      const result = await fetch(url + path, {
+        method: ["/api/book", "/api/event"].includes(path) ? "POST" : "GET",
+      });
+      assert.ok([403, 404].includes(result.status), path + " " + result.status);
+    }
+  }
   browser = await chromium.launch({
     channel: "chrome",
     args: ["--enable-unsafe-swiftshader"],
@@ -25,6 +43,10 @@ try {
   p.on("pageerror", (e) => {
     console.log(e);
     errors.push(e);
+  });
+  const api = [];
+  p.on("request", (r) => {
+    if (r.url().includes("/api/")) api.push(r.url());
   });
   await p.goto("http://127.0.0.1:5178");
   await p.waitForSelector(".hero");
@@ -38,11 +60,52 @@ try {
       width,
     );
   }
+  await p.setViewportSize({ width: 320, height: 568 });
+  const bounds = (selector) => p.locator(selector).boundingBox();
+  const actions = await bounds(".actions");
+  const hint = await bounds(".scroll");
+  assert.ok(actions.y + actions.height < hint.y);
+  assert.ok(hint.x + hint.width + 12 < (await bounds("#audio")).x);
+  await p.locator("#menu").click();
+  assert.ok(await p.locator("nav .mobile-next").isVisible());
+  await p.keyboard.press("Escape");
+  assert.ok(await p.locator("nav").isHidden());
+  assert.equal(
+    await p.evaluate(() => document.documentElement.scrollWidth),
+    320,
+  );
   await p.setViewportSize({ width: 360, height: 820 });
   const click = (s) => p.locator(s).first().click();
   const check = async (s, t) =>
-    assert.ok((await p.locator(s).innerText()).includes(t), t);
+    assert.ok(
+      (await p.locator(s).innerText()).replace(/\s+/g, " ").includes(t),
+      t,
+    );
+  const research = readFileSync("research/comparable-systems.md", "utf8");
+  const sources = await p
+    .locator(".reference a")
+    .evaluateAll((links) => links.map((a) => a.href));
+  assert.equal(sources.length, 4);
+  for (const href of sources) {
+    assert.ok(
+      research
+        .split("\n")
+        .some((line) => line.includes("**(verified)**") && line.includes(href)),
+      href,
+    );
+  }
   await click(".play");
+  assert.equal(await p.evaluate(() => document.activeElement.id), "explorar");
+  await click(".explorer a[href='#mantenimiento']");
+  await check(".score", "2 pendientes");
+  await click("#receive");
+  await check("#order", "listo para revisión");
+  await check(".score", "1 pendiente");
+  await click("#orders button:last-child");
+  await click("#receive");
+  await check(".score", "0 pendientes");
+  await click("#receive");
+  await check("#priority", "OT-042");
   await click("#markets button:last-child");
   await check("#scenario", "120 min");
   await p.waitForSelector("#globe canvas");
@@ -53,7 +116,22 @@ try {
   await check("#events", "factura");
   await click("#batches button:nth-child(2)");
   await check("#batch", "pendiente");
+  await check(".score", "3 pendientes");
+  await click("#breakdown button:first-child");
+  await check("#priority", "factura");
+  await click("#breakdown button:last-child");
+  await check("#priority", "certificado");
   await click("#agroenergia .link");
+  await check("#plan", "origen de un lote");
+  await p.selectOption(".pilot select", "mantenimiento");
+  const [download] = await Promise.all([
+    p.waitForEvent("download"),
+    click(".pilot a"),
+  ]);
+  assert.match(
+    readFileSync(await download.path(), "utf8"),
+    /Planificación del taller/,
+  );
   await check("#reunion", "Una primera iniciativa");
   assert.equal(await p.locator("#meeting").count(), 0);
   await p.emulateMedia({ reducedMotion: "no-preference" });
@@ -89,7 +167,7 @@ try {
       prev = point;
     }
   }
-  const views = Array.from({ length: 601 }, (_, i) => shotAt(i / 100));
+  const views = Array.from({ length: 801 }, (_, i) => shotAt(i / 100));
   for (const [i, view] of views.entries()) {
     assert.ok(Object.values(view).every(Number.isFinite));
     assert.ok(view.width > 0.33 && view.width < 0.71);
@@ -125,12 +203,14 @@ try {
     "cruzair",
     "neosur",
     "logistica",
+    "mantenimiento",
     "agroenergia",
+    "inteligencia",
     "reunion",
   ];
   // Scrub in both directions and verify each midpoint, including the
   // crossover from the last form back to the first demo.
-  for (const i of [0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0]) {
+  for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0]) {
     const anchor = ids[i];
     const section = p.locator("#" + anchor);
     if (i > 0) {
@@ -183,7 +263,7 @@ try {
     );
   }
   const title = '#cruzair [data-beat="copy"]';
-  const phone = '#cruzair [data-beat="demo"]';
+  const explorer = '#cruzair [data-beat="demo"]';
   await seekBeat(title, 0.68);
   const fades = await p
     .locator(title)
@@ -193,18 +273,22 @@ try {
       ),
     );
   assert.ok(fades[0] > fades[1] && fades[1] > fades[2]);
-  await seekBeat(phone, 0.72);
-  const phoneOpacity = () =>
-    p.locator(".phone").evaluate((el) => Number(getComputedStyle(el).opacity));
-  const partial = await phoneOpacity();
+  await seekBeat(explorer, 0.72);
+  const explorerOpacity = () =>
+    p
+      .locator(".explorer")
+      .evaluate((el) => Number(getComputedStyle(el).opacity));
+  const partial = await explorerOpacity();
   assert.ok(partial > 0.2 && partial < 0.8);
-  await seekBeat(phone, 0.06);
-  assert.equal(await phoneOpacity(), 1);
-  const pinned = (await p.locator(".phone").boundingBox()).y;
-  await seekBeat(phone, 0);
-  assert.ok(Math.abs((await p.locator(".phone").boundingBox()).y - pinned) < 2);
-  await seekBeat(phone, 0.72);
-  assert.ok(Math.abs((await phoneOpacity()) - partial) < 0.04);
+  await seekBeat(explorer, 0.06);
+  assert.equal(await explorerOpacity(), 1);
+  const pinned = (await p.locator(".explorer").boundingBox()).y;
+  await seekBeat(explorer, 0);
+  assert.ok(
+    Math.abs((await p.locator(".explorer").boundingBox()).y - pinned) < 2,
+  );
+  await seekBeat(explorer, 0.72);
+  assert.ok(Math.abs((await explorerOpacity()) - partial) < 0.04);
   for (const id of ids.slice(2)) {
     const demo = "#" + id + ' [data-beat="demo"]';
     await seekBeat(demo, 0.72);
@@ -237,36 +321,75 @@ try {
   await p
     .locator("#cruzair")
     .evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-  await p.waitForFunction(
-    () =>
-      parseFloat(
-        document.querySelector(".aircraft").style.getPropertyValue("--cy"),
-      ) < 120,
+  assert.ok((await bounds("#cruzair .tag")).y < 100);
+  assert.equal(
+    await p
+      .locator(".explorer")
+      .evaluate((el) => getComputedStyle(el).transform),
+    "none",
   );
   assert.ok(await model.isVisible());
-  for (const [i, id] of ids.entries()) {
-    await p
-      .locator("#" + id)
-      .evaluate((el) =>
-        el.scrollIntoView({ block: "center", behavior: "instant" }),
+  // The jet crosses the reading area behind the page, then retraces its wake.
+  const trace = async (y) => {
+    await p.evaluate((top) => scrollTo({ top, behavior: "instant" }), y);
+    const expected = routeAt(y, 360, 820);
+    await p.waitForFunction(
+      ({ x, cy }) => {
+        const style = document.querySelector(".aircraft").style;
+        return (
+          Math.abs(parseFloat(style.getPropertyValue("--cx")) - x) < 0.001 &&
+          Math.abs(parseFloat(style.getPropertyValue("--cy")) - cy) < 0.001
+        );
+      },
+      { x: expected.x, cy: expected.y - y },
+    );
+    return p
+      .locator(".aircraft")
+      .evaluate((host) =>
+        ["--cx", "--cy"].map((k) => parseFloat(host.style.getPropertyValue(k))),
       );
-    await p.waitForFunction((index) => {
-      const x = parseFloat(
-        document.querySelector(".aircraft").style.getPropertyValue("--cx"),
-      );
-      return index % 2 ? x > innerWidth * 0.6 : x < innerWidth * 0.4;
-    }, i);
-  }
+  };
+  const left = await trace(500);
+  const right = await trace(1450);
+  assert.ok(left[0] < 100 && right[0] > 260);
+  assert.ok(left[1] > 200 && right[1] > left[1] + 150);
+  assert.deepEqual(await trace(500), left);
+  assert.equal(await p.locator(".wake path").count(), 2);
   assert.equal(
     await p.evaluate(() => document.documentElement.scrollWidth),
     360,
   );
+  await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await p.waitForFunction(() => {
+    const host = document.querySelector(".aircraft");
+    const area = document
+      .querySelector(".final-flight")
+      .getBoundingClientRect();
+    return (
+      Math.abs(
+        parseFloat(host.style.getPropertyValue("--cy")) -
+          area.y -
+          area.height / 2,
+      ) < 1 && getComputedStyle(host.querySelector("canvas")).opacity === "1"
+    );
+  });
+  const closing = await bounds(".final-flight");
+  assert.equal(closing.x, 0);
+  assert.equal(closing.width, 360);
+  assert.equal(
+    await p.locator(".wake").evaluate((el) => getComputedStyle(el).opacity),
+    "0",
+  );
+  await click("footer a");
+  await p.waitForFunction(() => scrollY < 1);
   await p.emulateMedia({ reducedMotion: "reduce" });
   await model.waitFor({ state: "detached" });
   assert.ok(await p.locator(".aircraft.static").isVisible());
+  assert.deepEqual(api, []);
   assert.equal(errors.length, 0);
   console.log("React flows, WebGL scroll and reduced motion passed");
 } finally {
   await browser?.close();
+  dev.kill();
   server.kill();
 }

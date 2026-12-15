@@ -1,7 +1,5 @@
 import { useRef, useState, useEffect } from "react";
 import Chapter from "./Chapter";
-import { RotateCcw } from "lucide-react";
-export const track = () => {};
 
 function Row({ label, children }) {
   return (
@@ -18,7 +16,7 @@ function Bar({ value }) {
     </div>
   );
 }
-function Tabs({ id, labels, value, onChange }) {
+export function Tabs({ id, labels, value, onChange }) {
   return (
     <div className="tabs" id={id}>
       {labels.map((label, i) => (
@@ -33,7 +31,7 @@ function Tabs({ id, labels, value, onChange }) {
     </div>
   );
 }
-export function Network({ reduced }) {
+export function Network({ reduced, onPilot }) {
   const [market, setMarket] = useState(0);
   const host = useRef(null),
     globe = useRef(null);
@@ -82,11 +80,11 @@ export function Network({ reduced }) {
     >
       <div className="tag">02 / Neosur · Aviación internacional</div>
       <h2>
-        Una llegada, <em>dos conexiones.</em>
+        Cada conexión <em>cuenta.</em>
       </h2>
       <p>
-        El vuelo llega a Viru Viru a las 09:15. ¿Cuánto tiempo queda para
-        conectar con São Paulo o Buenos Aires?
+        En esta simulación, el vuelo llega a Viru Viru a las 09:15. ¿Cuánto
+        tiempo queda para conectar con São Paulo o Buenos Aires?
       </p>
       <Tabs
         id="markets"
@@ -114,164 +112,15 @@ export function Network({ reduced }) {
           verificadas.
         </small>
       </div>
-      <a className="link" href="#reunion">
-        Conversar sobre la red ↗
+      <a className="link" href="#reunion" onClick={onPilot}>
+        Evaluar conexiones ↗
       </a>
     </Chapter>
   );
 }
 
-const fares = [
-  ["08:10 → 09:15", 435],
-  ["16:20 → 17:25", 490],
-];
-const extras = [
-  ["Maleta de 23 kg", 95],
-  ["Asiento de ventana", 35],
-];
-export function Passenger() {
-  const [fare, setFare] = useState(0),
-    [chosen, setChosen] = useState([]);
-  const [step, setStep] = useState(0),
-    [error, setError] = useState(false);
-  const started = useRef(false);
-  const total = chosen.reduce((sum, i) => sum + extras[i][1], fares[fare][1]);
-  function start() {
-    if (!started.current) {
-      started.current = true;
-      track("demo_start");
-    }
-  }
-  function reset() {
-    setStep(0);
-    setError(false);
-    setFare(0);
-    setChosen([]);
-    started.current = false;
-  }
-  function choice([label, n], i, type) {
-    const radio = type === "radio";
-    const checked = radio ? fare === i : chosen.includes(i);
-    return (
-      <label key={label} className="choice">
-        <input
-          type={type}
-          name={type}
-          checked={checked}
-          onChange={() => {
-            start();
-            if (radio) setFare(i);
-            else
-              setChosen(
-                checked ? chosen.filter((k) => k !== i) : [...chosen, i],
-              );
-          }}
-        />
-        {label}
-        <strong>Bs {n}</strong>
-      </label>
-    );
-  }
-  return (
-    <div className="phone panel">
-      <div className="row">
-        <b>✈ &nbsp; Cruzair</b>
-        <button id="reset" aria-label="Reiniciar demo" onClick={reset}>
-          <RotateCcw />
-        </button>
-      </div>
-      <small>Demo con datos ilustrativos</small>
-      <div id="ticket" aria-live="polite">
-        {step === 0 ? (
-          <>
-            <h3>Santa Cruz → La Paz</h3>Valeria Rojas · Pasajera fundadora
-            <hr />
-            Vuelo · Incluye equipaje de mano de 8 kg
-            {fares.map((x, i) => choice(x, i, "radio"))}
-            <br />
-            Servicios opcionales
-            {extras.map((x, i) => choice(x, i, "checkbox"))}
-            <button
-              className="btn"
-              id="review"
-              onClick={() => {
-                start();
-                setStep(1);
-              }}
-            >
-              Ver resumen · Bs {total}
-            </button>
-          </>
-        ) : step === 1 ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!e.currentTarget.elements.accept.checked) {
-                setError(true);
-                e.currentTarget.elements.accept.focus();
-                return;
-              }
-              track("demo_complete");
-              setStep(2);
-            }}
-          >
-            <h3>Resumen del viaje</h3>VVI → LPB · {fares[fare][0]}
-            <Row label="Tarifa con equipaje de mano">Bs {fares[fare][1]}</Row>
-            {chosen.map((i) => (
-              <Row key={i} label={extras[i][0]}>
-                Bs {extras[i][1]}
-              </Row>
-            ))}
-            <hr />
-            <Row label="Total">Bs {total}</Row>
-            <button
-              type="button"
-              id="edit"
-              onClick={() => {
-                setStep(0);
-                setError(false);
-              }}
-            >
-              Modificar selección
-            </button>
-            <label className="choice">
-              <input
-                type="checkbox"
-                id="accept"
-                name="accept"
-                onChange={() => setError(false)}
-              />
-              Revisé el total de la simulación
-            </label>
-            <div id="error" role="alert">
-              {error && "Revise el total y marque la casilla para continuar."}
-            </div>
-            <button className="btn" id="confirm">
-              Confirmar simulación
-            </button>
-          </form>
-        ) : (
-          <>
-            <hr />
-            <h3>Simulación completa</h3>
-            <Row label="Total ilustrativo">Bs {total}</Row>No se realizó ningún
-            cobro ni reserva.
-            <a className="btn" href="#reunion">
-              Agendar 30 minutos ↗
-            </a>
-            <button id="again" onClick={reset}>
-              Volver a empezar
-            </button>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export function Cargo() {
-  const [guide, setGuide] = useState(null),
-    [mode, setMode] = useState(0);
+export function Cargo({ mode, setMode }) {
+  const [guide, setGuide] = useState(null);
   const [dest, setDest] = useState("La Paz"),
     [values, setValues] = useState([45, 80, 60, 50]);
   const volume = Math.ceil(values.slice(1).reduce((v, x) => v * x, 1) / 6000);
@@ -425,9 +274,8 @@ export function Cargo() {
   );
 }
 
-export function Batches() {
-  const [i, setBatch] = useState(0),
-    [season, setSeason] = useState(10);
+export function Batches({ i, setBatch }) {
+  const [season, setSeason] = useState(10);
   const volume = i ? 18 : 25,
     freight = i ? 1440 : 1000;
   const cost = 350 + freight / volume + season;
