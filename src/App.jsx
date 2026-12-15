@@ -2,8 +2,8 @@ import Lenis from "lenis";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
 import { ArrowUpRight, Play, Menu, ArrowDown } from "lucide-react";
-import { Passenger, Cargo, Batches, Network, track } from "./components/Demos";
-import Booking from "./components/Booking";
+import { Cargo, Batches, Network, track } from "./components/Demos";
+import Chapter from "./components/Chapter";
 import Aircraft from "./components/Aircraft";
 
 function Hero() {
@@ -62,7 +62,7 @@ function Hero() {
             <path d="M0 32 30 3h13L14 32zM20 32l12-12 8 12z" />
             <path fill="#c0bbae" d="m35 17 8-8 7 23z" />
           </svg>
-          Altura
+          Universo
         </a>
         <nav
           id="nav"
@@ -75,7 +75,7 @@ function Hero() {
           <a href="#agroenergia">Agroenergía</a>
         </nav>
         <a href="#reunion" className="outline">
-          Agendar reunión <ArrowUpRight />
+          Próximo paso <ArrowUpRight />
         </a>
         <button
           id="menu"
@@ -92,11 +92,11 @@ function Hero() {
           De Bolivia <span>al mundo.</span>
         </h1>
         <p>
-          Todo empieza con una ruta. <span>De Santa Cruz a La Paz.</span>
+          Tecnología que acompaña una visión de largo plazo.
         </p>
         <div className="actions">
           <a className="btn" href="#reunion">
-            Agendar 30 minutos <ArrowUpRight />
+            Conversemos <ArrowUpRight />
           </a>
           <a className="play" href="#cruzair">
             <span>
@@ -135,8 +135,7 @@ function App() {
     return () => query.removeEventListener("change", update);
   }, []);
   useEffect(() => {
-    if (reduced) return;
-    const scroll = new Lenis({
+    const scroll = reduced ? null : new Lenis({
       autoRaf: true,
       lerp: 0.105,
 
@@ -157,18 +156,20 @@ function App() {
       const target = link && document.getElementById(link.hash.slice(1));
       if (!target) return;
       event.preventDefault();
-      if (location.hash !== link.hash) history.pushState(null, "", link.hash);
-      scroll.scrollTo(target, {
-        onComplete() {
-          target.tabIndex = -1;
-          target.focus({ preventScroll: true });
-        },
-      });
+      const focusTarget = () => {
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      };
+      if (scroll) scroll.scrollTo(target, { onComplete: focusTarget });
+      else {
+        target.scrollIntoView({ behavior: "instant" });
+        focusTarget();
+      }
     }
     document.addEventListener("click", navigate);
     return () => {
       document.removeEventListener("click", navigate);
-      scroll.destroy();
+      scroll?.destroy();
     };
   }, [reduced]);
   return (
@@ -205,99 +206,63 @@ function App() {
             Los proyectos y las rutas anunciadas están sujetos a cambios.
           </p>
         </section>
-        <section id="cruzair" className="split">
-          <div>
-            <div className="tag">01 / Cruzair · Aviación nacional</div>
-            <h2>
-              De ORIGEN <em>al primer pasaje.</em>
-            </h2>
-            <p>
-              Elija un horario, agregue equipaje o un asiento de ventana y vea
-              cómo cambia el total.
-            </p>
-            <details>
-              <summary>¿Qué mediremos en el piloto?</summary>Cuántas personas
-              completan la compra, cuánto tardan, si identifican el total y en
-              qué paso abandonan. Compararemos los resultados con una línea base
-              acordada y observaremos qué extras eligen.
-            </details>
-            <a href="#reunion" className="btn">
-              Agendar 30 minutos ↗
-            </a>
-          </div>
-          <Passenger />
-        </section>
+        <Chapter id="cruzair" demo={<div className="phone panel"><h3>Una alianza que suma</h3><p>Conectar procesos, información y equipos alrededor de una prioridad concreta.</p><small>Concepto ilustrativo · alcance por definir</small></div>}>
+          <div className="tag">01 / Tecnología para crecer</div>
+          <h2>Una visión, <em>muchas posibilidades.</em></h2>
+          <p>Exploramos soluciones que complementen los equipos y sistemas existentes, desde operaciones hasta información para tomar decisiones.</p>
+          <details><summary>Cómo empezar</summary>Escuchar a los equipos, comprender las herramientas actuales y acordar una primera iniciativa de alcance y resultados definidos.</details>
+          <a href="#reunion" className="btn">Conversemos ↗</a>
+        </Chapter>
         <Network reduced={reduced} />
-        <section className="split" id="logistica">
-          <div>
-            <div className="tag">03 / Logística · Carga general B2B</div>
-            <h2>
-              Una guía para seguir <em>cada envío.</em>
-            </h2>
-            <p>
-              Cotice un envío desde Viru Viru y siga la carga de mano en mano.
-              Si falta una factura, vea quién puede resolverlo.
-            </p>
-            <details>
-              <summary>Del ejemplo a la operación</summary>Validaremos un
-              corredor de carga general con un operador autorizado. El servicio
-              courier tiene otro procedimiento. Mediremos el tiempo de
-              cotización, los eventos con hora y responsable y la rapidez para
-              detectar incidentes.
-            </details>
-            <a className="link" href="#reunion">
-              Revisar el corredor ↗
-            </a>
-          </div>
-          <Cargo />
-        </section>
-        <section className="split" id="agroenergia">
-          <div>
-            <div className="tag">04 / Agroenergía</div>
-            <h2>
-              ¿Cuánto cuesta entregar <em>una tonelada?</em>
-            </h2>
-            <p>
-              El costo de la biomasa cambia con la distancia y la temporada.
-              Compare dos lotes y revise qué documentos respaldan su origen.
-            </p>
-            <details>
-              <summary>Alcance de los datos</summary>Mediremos el origen
-              documentado, las diferencias de volumen y el tiempo para
-              reconstruir cada historial. La viabilidad industrial, la
-              aprobación de combustibles, la elegibilidad CORSIA y las
-              reducciones de emisiones requieren verificaciones independientes.
-            </details>
-            <a className="link" href="#reunion">
-              Evaluar la trazabilidad ↗
-            </a>
-          </div>
-          <Batches />
-        </section>
-        <section className="split" id="reunion">
-          <div>
-            <div className="tag">Piloto Cruzair · 30 minutos</div>
-            <h2>
-              Volvamos a <em>la primera ruta.</em>
-            </h2>
-            <p>
-              ¿En qué momento duda un pasajero antes de confirmar? En 30 minutos
-              podemos elegir un paso para probar y acordar con los equipos
-              comercial y técnico quién evaluará el resultado.
-            </p>
-            <details>
-              <summary>Una ruta, un flujo y dos extras</summary>Entregaremos un
-              prototipo navegable con datos ficticios y un informe de pruebas
-              móviles. Definiremos muestra, línea base, métricas y criterios de
-              avance. Integrar reservas y pagos QR o con tarjeta dependerá del
-              proveedor, la conciliación y el acceso autorizado a datos.
-            </details>
-          </div>
-          <Booking />
-        </section>
+        <Chapter id="logistica" demo={<Cargo />}>
+          <div className="tag">03 / Logística · Carga general B2B</div>
+          <h2>
+            Una guía para seguir <em>cada envío.</em>
+          </h2>
+          <p>
+            Cotice un envío desde Viru Viru y siga la carga de mano en mano. Si
+            falta una factura, vea quién puede resolverlo.
+          </p>
+          <details>
+            <summary>Del ejemplo a la operación</summary>Validaremos un corredor
+            de carga general con un operador autorizado. El servicio courier
+            tiene otro procedimiento. Mediremos el tiempo de cotización, los
+            eventos con hora y responsable y la rapidez para detectar
+            incidentes.
+          </details>
+          <a className="link" href="#reunion">
+            Revisar el corredor ↗
+          </a>
+        </Chapter>
+        <Chapter id="agroenergia" demo={<Batches />}>
+          <div className="tag">04 / Agroenergía</div>
+          <h2>
+            ¿Cuánto cuesta entregar <em>una tonelada?</em>
+          </h2>
+          <p>
+            El costo de la biomasa cambia con la distancia y la temporada.
+            Compare dos lotes y revise qué documentos respaldan su origen.
+          </p>
+          <details>
+            <summary>Alcance de los datos</summary>Mediremos el origen
+            documentado, las diferencias de volumen y el tiempo para reconstruir
+            cada historial. La viabilidad industrial, la aprobación de
+            combustibles, la elegibilidad CORSIA y las reducciones de emisiones
+            requieren verificaciones independientes.
+          </details>
+          <a className="link" href="#reunion">
+            Evaluar la trazabilidad ↗
+          </a>
+        </Chapter>
+        <Chapter id="reunion" demo={<div className="panel"><h3>Una primera iniciativa</h3><p>Conocer prioridades, acordar un alcance y medir resultados juntos.</p></div>}>
+          <div className="tag">Próximo paso / colaboración</div>
+          <h2>Empecemos por <em>una prioridad.</em></h2>
+          <p>Una etapa inicial remunerada de descubrimiento o un piloto acotado puede ayudarnos a validar una oportunidad junto a sus equipos.</p>
+          <details><summary>De la conversación a la acción</summary>Definiremos juntos el problema, el alcance, los responsables y cómo evaluar el resultado.</details>
+        </Chapter>
       </main>
       <footer>
-        Altura · Ingeniería de software &nbsp; / &nbsp; Santa Cruz, Bolivia{" "}
+        Soluciones Informáticas Universo · Ingeniería de software &nbsp; / &nbsp; Santa Cruz, Bolivia{" "}
         <a href="#inicio">Volver arriba ↑</a>
       </footer>
     </>

@@ -1,3 +1,4 @@
+import { createChoreography } from "./choreography";
 import * as T from "three";
 import { buildJet } from "./jet";
 import { crossingAt, chapterAt, shotAt, clamp, ease } from "./shots";
@@ -87,6 +88,7 @@ export function fly(host) {
   host.append(canvas);
   const hero = document.getElementById("inicio");
   const chapters = [...document.querySelectorAll("main section")];
+  const choreography = createChoreography(chapters);
   const origin = new T.Vector3();
   // Project the extreme points of the nose, winglets, engines and tail.
   // Fit their envelope instead of resizing a rectangular canvas on scroll.
@@ -113,6 +115,7 @@ export function fly(host) {
   let w,
     h,
     anchors,
+    steps,
     boundaries,
     stage,
     heroHeight,
@@ -130,15 +133,23 @@ export function fly(host) {
   function measure() {
     heroHeight = hero.offsetHeight;
     stage = Math.max(136, Math.min(224, h * 0.23));
+    choreography.measure(h, w <= 820 ? stage : 0);
     const focus = h * 0.5;
     boundaries = chapters.slice(2).map((el) => el.offsetTop);
-    // Mid-chapter and centre-of-crossing markers preserve the framing
-    // when a form changes height or a details panel opens.
+    // Align the orbit to the point where each layer is fully open, even
+    // when a disclosure opens or a booking confirmation shrinks the form.
     anchors = [0, heroHeight * 0.38];
+    steps = [0, 0.5];
     for (const [i, el] of chapters.entries()) {
       if (!i) continue;
-      if (i > 1) anchors.push(el.offsetTop - focus);
-      anchors.push(el.offsetTop + el.offsetHeight * 0.5 - focus);
+      if (i === 1) {
+        anchors.push(el.offsetTop + el.offsetHeight * 0.5 - focus);
+        steps.push(1);
+      } else {
+        const [copy, demo] = choreography.landmarks(el);
+        anchors.push(el.offsetTop - focus, copy, demo);
+        steps.push(i - 0.5, i - 0.155, i + 0.16);
+      }
     }
     wake();
   }
@@ -159,6 +170,9 @@ export function fly(host) {
   }
   const observer = new ResizeObserver(measure);
   chapters.forEach((el) => observer.observe(el));
+  document
+    .querySelectorAll(".beat > *, .story")
+    .forEach((el) => observer.observe(el));
   const reset = () => {
     mx = my = 0;
     wake();
@@ -177,11 +191,12 @@ export function fly(host) {
     px += (mx - px) * 0.1;
     py += (my - py) * 0.1;
     const time = ms / 1000;
-    const progress = chapterAt(scroll, anchors) / 2;
+    const progress = chapterAt(scroll, anchors, steps);
     const mobile = w <= 820;
     const intro = ease(clamp(scroll / (heroHeight * 0.68)));
     const reveal = 1 - ease(clamp(scroll / (heroHeight * 0.245)));
     const { az, el, dist, bank, width } = shotAt(progress);
+    choreography.render(scroll, bank);
     const mark = crossingAt(scrollY, boundaries, h, mobile);
     const cx = w * (0.5 + mark.side * (mobile ? 0.151 : 0.243) * intro);
     const cy =
@@ -270,6 +285,7 @@ export function fly(host) {
     stopped = true;
     cancelAnimationFrame(raf);
     observer.disconnect();
+    choreography.dispose();
     window.removeEventListener("scroll", wake);
     window.removeEventListener("resize", layout);
     window.removeEventListener("pointermove", move);

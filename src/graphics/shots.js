@@ -38,16 +38,16 @@ export function shotAt(progress) {
   return { az: az * rad, el: el * rad, dist, bank: bank * rad, width };
 }
 
-export function chapterAt(y, anchors) {
+export function chapterAt(y, anchors, steps) {
   for (let i = 1; i < anchors.length; i++) {
-    if (y <= anchors[i])
-      return (
-        i -
-        1 +
-        clamp((y - anchors[i - 1]) / Math.max(1, anchors[i] - anchors[i - 1]))
-      );
+    if (y > anchors[i]) continue;
+    const t = clamp(
+      (y - anchors[i - 1]) / Math.max(1, anchors[i] - anchors[i - 1]),
+    );
+    const start = steps?.[i - 1] ?? i - 1;
+    return start + ((steps?.[i] ?? i) - start) * t;
   }
-  return anchors.length - 1;
+  return steps?.at(-1) ?? anchors.length - 1;
 }
 
 // Track real section boundaries. The lateral move follows native scroll

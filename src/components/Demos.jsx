@@ -1,13 +1,7 @@
 import { useRef, useState, useEffect } from "react";
+import Chapter from "./Chapter";
 import { RotateCcw } from "lucide-react";
-const post = (url, data) =>
-  fetch("/api/" + url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-    keepalive: true,
-  });
-export const track = (event) => post("event", { event }).catch(() => {});
+export const track = () => {};
 
 function Row({ label, children }) {
   return (
@@ -70,57 +64,60 @@ export function Network({ reduced }) {
   }, [reduced]);
   useEffect(() => globe.current?.select(market), [market]);
   return (
-    <section id="neosur" className="split">
-      <div>
-        <div className="tag">02 / Neosur · Aviación internacional</div>
-        <h2>
-          Una llegada, <em>dos conexiones.</em>
-        </h2>
-        <p>
-          El vuelo llega a Viru Viru a las 09:15. ¿Cuánto tiempo queda para
-          conectar con São Paulo o Buenos Aires?
-        </p>
-        <Tabs
-          id="markets"
-          labels={["São Paulo", "Buenos Aires"]}
-          value={market}
-          onChange={setMarket}
-        />
-        <div id="scenario" aria-live="polite">
-          <Row label="Conexión en Viru Viru">
-            {market ? "09:15 – 11:15 · 120 min" : "09:15 – 10:30 · 75 min"}
-          </Row>
-          <Bar value={market ? 100 : 62.5} />
-          <Row label="Frecuencia semanal">{market ? 3 : 5} vuelos</Row>
-          <Row label="Aeropuerto + asistencia por escala">
-            {market ? "USD 980 + 650" : "USD 850 + 500"}
-          </Row>
-          <Row label="Costo semanal de escalas">
-            {market ? "USD 4.890" : "USD 6.750"}
-          </Row>
-          <small>
-            {market
-              ? "Menos vuelos reducen el gasto semanal pese al mayor costo por escala."
-              : "Una salida más temprana acorta la conexión. La frecuencia eleva el gasto semanal."}{" "}
-            Faltan demanda local y en conexión, estacionalidad, cupos y tarifas
-            verificadas.
-          </small>
-        </div>
-        <a className="link" href="#reunion">
-          Conversar sobre la red ↗
-        </a>
+    <Chapter
+      id="neosur"
+      demo={
+        <figure>
+          <div id="globe" ref={host} data-market={market}>
+            {failed ? "VVI ✈ GRU / EZE" : null}
+          </div>
+          <figcaption>
+            VVI · Viru Viru →{" "}
+            {market ? "EZE · Buenos Aires" : "GRU · São Paulo"}
+            <br />
+            Mapa ilustrativo. Los destinos son hipotéticos.
+          </figcaption>
+        </figure>
+      }
+    >
+      <div className="tag">02 / Neosur · Aviación internacional</div>
+      <h2>
+        Una llegada, <em>dos conexiones.</em>
+      </h2>
+      <p>
+        El vuelo llega a Viru Viru a las 09:15. ¿Cuánto tiempo queda para
+        conectar con São Paulo o Buenos Aires?
+      </p>
+      <Tabs
+        id="markets"
+        labels={["São Paulo", "Buenos Aires"]}
+        value={market}
+        onChange={setMarket}
+      />
+      <div id="scenario" aria-live="polite">
+        <Row label="Conexión en Viru Viru">
+          {market ? "09:15 – 11:15 · 120 min" : "09:15 – 10:30 · 75 min"}
+        </Row>
+        <Bar value={market ? 100 : 62.5} />
+        <Row label="Frecuencia semanal">{market ? 3 : 5} vuelos</Row>
+        <Row label="Aeropuerto + asistencia por escala">
+          {market ? "USD 980 + 650" : "USD 850 + 500"}
+        </Row>
+        <Row label="Costo semanal de escalas">
+          {market ? "USD 4.890" : "USD 6.750"}
+        </Row>
+        <small>
+          {market
+            ? "Menos vuelos reducen el gasto semanal pese al mayor costo por escala."
+            : "Una salida más temprana acorta la conexión. La frecuencia eleva el gasto semanal."}{" "}
+          Faltan demanda local y en conexión, estacionalidad, cupos y tarifas
+          verificadas.
+        </small>
       </div>
-      <figure>
-        <div id="globe" ref={host} data-market={market}>
-          {failed ? "VVI ✈ GRU / EZE" : null}
-        </div>
-        <figcaption>
-          VVI · Viru Viru → {market ? "EZE · Buenos Aires" : "GRU · São Paulo"}
-          <br />
-          Mapa ilustrativo. Los destinos son hipotéticos.
-        </figcaption>
-      </figure>
-    </section>
+      <a className="link" href="#reunion">
+        Conversar sobre la red ↗
+      </a>
+    </Chapter>
   );
 }
 

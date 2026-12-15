@@ -34,8 +34,12 @@ export function init(host, reduced) {
   gradient.addColorStop(1, "#6a6a74");
   function draw(time) {
     c.clearRect(-550, -550, 1100, 1100);
-    const a = Math.cos(angle),
-      b = Math.sin(angle);
+    const reveal = reduced
+      ? 1
+      : Number(host.style.getPropertyValue("--orbit-reveal") || 1);
+    const longitude = angle - 0.72 * (1 - reveal);
+    const a = Math.cos(longitude),
+      b = Math.sin(longitude);
     function project(v) {
       const z = v.z * a - v.x * b,
         k = 1704 / (3.9 - z);
@@ -70,7 +74,7 @@ export function init(host, reduced) {
     c.restore();
     for (const [i, dest] of ends.entries()) {
       c.beginPath();
-      for (let j = 0; j <= 80; j++) {
+      for (let j = 0; j <= Math.round(80 * reveal); j++) {
         const t = j / 80;
         const [x, y] = project(
           origin
