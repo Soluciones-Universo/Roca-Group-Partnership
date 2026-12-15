@@ -1,7 +1,7 @@
 import Lenis from "lenis";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
-import { ArrowUpRight, Play, Menu, X, ArrowDown } from "lucide-react";
+import { ArrowUpRight, Play, Pause, Menu, X, ArrowDown } from "lucide-react";
 import { Cargo, Batches, Network } from "./components/Demos";
 import {
   Explorer,
@@ -12,6 +12,53 @@ import {
 } from "./components/Operations";
 import Chapter from "./components/Chapter";
 import Aircraft from "./components/Aircraft";
+
+function StoryAudio({ name, src, active, setActive }) {
+  const audio = useRef(null);
+  const playing = active === name;
+  useEffect(() => {
+    if (!playing) audio.current?.pause();
+  }, [playing]);
+  async function toggle() {
+    if (playing) {
+      audio.current.pause();
+    } else {
+      try {
+        await audio.current.play();
+      } catch {
+        setActive(null);
+      }
+    }
+  }
+  return (
+    <>
+      <button
+        className={`story-play story-play--${name.toLowerCase()}`}
+        type="button"
+        aria-label={`${playing ? "Pausar" : "Reproducir"} audio de ${name}`}
+        onClick={toggle}
+      >
+        {playing ? (
+          <Pause size={14} fill="currentColor" />
+        ) : (
+          <Play size={14} fill="currentColor" />
+        )}
+      </button>
+      <audio
+        ref={audio}
+        src={src}
+        preload="none"
+        onPlay={() => setActive(name)}
+        onPause={() =>
+          setActive((current) => (current === name ? null : current))
+        }
+        onEnded={() =>
+          setActive((current) => (current === name ? null : current))
+        }
+      />
+    </>
+  );
+}
 
 function Hero() {
   const [sound, setSound] = useState(false);
@@ -134,6 +181,7 @@ function Hero() {
   );
 }
 function App() {
+  const [activeStoryAudio, setActiveStoryAudio] = useState(null);
   const [received, setReceived] = useState([false, false]);
   const [mode, setMode] = useState(0);
   const [batch, setBatch] = useState(0);
@@ -207,14 +255,31 @@ function App() {
               bolivianas con destinos internacionales.
             </article>
             <article>
-              <h3>Cruzair</h3>Hoy,{" "}
-              <a href="https://flycruzair.com/origen">ORIGEN ↗</a> ofrece la
-              preinscripción para 2.027 plazas de fundador. La membresía
+              <h3>
+                Cruzair{" "}
+                <StoryAudio
+                  name="Cruzair"
+                  active={activeStoryAudio}
+                  setActive={setActiveStoryAudio}
+                  src="/ElevenLabs_2026-12-15T14_38_26_Liz - Warm & Friendly_pvc_sp113_s32_sb97_se49_b_m2.mp3"
+                />
+              </h3>
+              Hoy, <a href="https://flycruzair.com/origen">ORIGEN ↗</a> ofrece
+              la preinscripción para 2.027 plazas de fundador. La membresía
               requiere comprar un pasaje elegible.
             </article>
             <article>
-              <h3>Neosur</h3>La siguiente escala podría ser Viru Viru, como
-              punto de conexión entre ciudades de distintos países.
+              <h3>
+                Neosur{" "}
+                <StoryAudio
+                  name="Neosur"
+                  active={activeStoryAudio}
+                  setActive={setActiveStoryAudio}
+                  src="/ElevenLabs_2026-12-15T14_33_40_Eryn - Informative, Neutral and Measured_pvc_sp107_s50_sb75_se29_b_m2.mp3"
+                />
+              </h3>
+              La siguiente escala podría ser Viru Viru, como punto de conexión
+              entre ciudades de distintos países.
             </article>
           </div>
           <p className="note">
