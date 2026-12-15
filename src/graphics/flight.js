@@ -33,7 +33,7 @@ function reflections(renderer) {
   return result;
 }
 
-export function fly(host) {
+export function fly(host, art) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", { antialias: true, alpha: true });
   if (!context) return;
@@ -45,7 +45,7 @@ export function fly(host) {
   });
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(36, 1, 0.6, 260);
-  const plane = buildJet();
+  const plane = buildJet(art);
   const fans = plane.children.filter((c) => c.name === "fan");
   const environment = reflections(renderer);
   scene.environment = environment.texture;
@@ -91,6 +91,8 @@ export function fly(host) {
   const hero = document.getElementById("inicio");
   const finale = document.querySelector(".final-flight");
   const chapters = [...document.querySelectorAll("main section")];
+  const network = document.getElementById("neosur");
+  let networkStart;
   const choreography = createChoreography(chapters);
   const origin = new T.Vector3();
   // Project the extreme points of the nose, winglets, engines and tail.
@@ -136,6 +138,7 @@ export function fly(host) {
   }
   function measure() {
     heroHeight = hero.offsetHeight;
+    networkStart = network.getBoundingClientRect().top + scrollY;
     if (w <= 820) {
       endScroll = document.documentElement.scrollHeight - h;
       finalY =
@@ -209,6 +212,10 @@ export function fly(host) {
     const time = ms / 1000;
     const mobile = w <= 820;
     const progress = mobile ? 0 : chapterAt(scroll, anchors, steps);
+    // From the river dolphin to the macaw as the route network takes flight.
+    plane.userData.setLivery(
+      ease(clamp((scroll + h * 0.95 - networkStart) / (h * 0.9))),
+    );
     // Reverse the opening camera move as the last stretch of runway enters.
     const finish = mobile
       ? clamp(1 - (endScroll - scroll) / (heroHeight * 0.46))

@@ -31,116 +31,26 @@ function shell(profile, segments = 64) {
   return geo;
 }
 
-function livery() {
+function livery(art, macaw) {
   const canvas = document.createElement("canvas");
-  canvas.width = 4096;
-  canvas.height = 1408;
+  canvas.width = 2048;
+  canvas.height = 704;
   const g = canvas.getContext("2d");
-  g.fillStyle = "#fffbef";
+  g.scale(0.5, 0.5);
+  g.fillStyle = "#fff";
   g.fillRect(0, 0, 4096, 1408);
   // Each half of the texture covers one side from the crown to the keel.
   for (const side of [1, -1]) {
     g.save();
     g.translate(0, 704);
     g.scale(1, side);
-    g.fillStyle = "#101117";
-    // Faceted aft livery, mirrored across the two sides of the cabin.
-    const facets = [
-      [
-        [0, 0],
-        [1320, 0],
-        [1490, 190],
-        [1210, 330],
-        [1430, 540],
-        [1200, 705],
-        [0, 705],
-      ],
-      [
-        [530, 0],
-        [860, 184],
-        [1260, 0],
-      ],
-      [
-        [860, 184],
-        [1210, 330],
-        [1260, 0],
-      ],
-      [
-        [1260, 0],
-        [1490, 190],
-        [1680, 0],
-      ],
-      [
-        [1490, 190],
-        [1650, 365],
-        [1210, 330],
-      ],
-      [
-        [860, 184],
-        [650, 435],
-        [1210, 330],
-      ],
-      [
-        [650, 435],
-        [1030, 705],
-        [1210, 330],
-      ],
-      [
-        [1210, 330],
-        [1430, 540],
-        [1650, 365],
-      ],
-      [
-        [1650, 365],
-        [1780, 120],
-        [1490, 190],
-      ],
-      [
-        [1430, 540],
-        [1890, 460],
-        [1650, 365],
-      ],
-      [
-        [1680, 0],
-        [1925, 90],
-        [1780, 120],
-      ],
-      [
-        [1870, 227],
-        [1650, 365],
-        [1900, 440],
-      ],
-      [
-        [360, 62],
-        [860, 184],
-        [650, 435],
-      ],
-    ];
-    const hues = [
-      "#0b0c13",
-      "#282a32",
-      "#111217",
-      "#111219",
-      "#242631",
-      "#10121a",
-      "#25262a",
-      "#39393d",
-      "#101118",
-      "#14151d",
-      "#c3bcb0",
-      "#15161b",
-      "#12141c",
-    ];
-    facets.forEach((points, i) => {
-      g.fillStyle = hues[i];
-      g.strokeStyle = "#d7cdb6";
-      g.lineWidth = 3;
-      g.beginPath();
-      points.forEach(([x, y]) => g.lineTo(x, y));
-      g.closePath();
-      g.fill();
-      g.stroke();
-    });
+    // Stretch the trailing ribbons along the cabin, preserving the face
+    // between the last windows and the windscreen on both sides.
+    const row = macaw ? 444 : 0;
+    const top = macaw ? 56 : 136;
+    const height = macaw ? 558 : 540;
+    g.drawImage(art, 0, row, 1200, 443, 0, top, 2910, height);
+    g.drawImage(art, 1200, row, 574, 443, 2910, top, macaw ? 680 : 820, height);
     g.strokeStyle = "#8998a1";
     g.lineWidth = 1;
     for (let k = 690; k < 3650; k += 151) {
@@ -223,14 +133,15 @@ function livery() {
         g.fillRect(x + 70, 512, 41, 10);
       }
     }
-    g.translate(2670, 241);
-    if (side < 0) {
-      g.translate(410, 0);
-      g.scale(-1, 1);
-    }
-    g.font = "82px Georgia";
-    g.fillStyle = "#101117";
-    g.fillText("U N I V E R S O", -60, 0, 570);
+    g.translate(2220, 232);
+    g.scale(side, 1);
+    g.textAlign = "center";
+    g.font = "italic bold 184px Arial";
+    g.lineWidth = 14;
+    g.strokeStyle = "white";
+    g.strokeText("CruzAir", 0, 0);
+    g.fillStyle = "#8f0024";
+    g.fillText("CruzAir", 0, 0);
     g.restore();
   }
   const map = new T.CanvasTexture(canvas);
@@ -239,7 +150,76 @@ function livery() {
   return map;
 }
 
-export function buildJet() {
+// Keep both paints resident. Only the reveal position changes on scroll.
+function dressCabin(hull, art) {
+  hull.map = livery(art, false);
+  const feathers = livery(art, true);
+  const progress = { value: 0 };
+  hull.onBeforeCompile = (shader) => {
+    shader.uniforms.feathers = { value: feathers };
+    shader.uniforms.reveal = progress;
+    shader.fragmentShader = `
+      uniform sampler2D feathers;
+      uniform float reveal;
+      ${shader.fragmentShader}
+    `.replace(
+      "#include <map_fragment>",
+      `
+      float front = 1.12 - 1.24 * reveal;
+      float curve = 0.09 * abs(vMapUv.y - 0.5);
+      float blend = smoothstep(front - 0.07, front + 0.07, vMapUv.x + curve);
+      diffuseColor *= mix(texture2D(map, vMapUv), texture2D(feathers, vMapUv), blend);
+    `,
+    );
+  };
+  hull.addEventListener("dispose", () => feathers.dispose());
+  return (value) => {
+    progress.value = value;
+  };
+}
+
+// Project the same white ribbon onto both sides of the fin and nacelles.
+function ribbonPaint() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const g = canvas.getContext("2d");
+  g.fillStyle = "#990020";
+  g.fillRect(0, 0, 256, 256);
+  g.fillStyle = "#fffaf3";
+  g.fill(
+    new Path2D(
+      "M12 196 Q94 148 143 90 Q187 45 241 51 Q190 73 154 121 Q102 175 12 196",
+    ),
+  );
+  g.strokeStyle = "#990020";
+  g.lineWidth = 4;
+  const arc = new Path2D("M14 71 C118 54 128 172 237 183 C153 201 91 97 14 71");
+  g.stroke(arc);
+  g.fill(arc);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 4;
+  return new T.MeshStandardMaterial({
+    map,
+    roughness: 0.35,
+    metalness: 0.12,
+    side: T.DoubleSide,
+  });
+}
+
+function projectRibbon(mesh, x, y, size) {
+  const { position } = mesh.geometry.attributes;
+  const uv = [];
+  for (let i = 0; i < position.count; i++) {
+    uv.push(
+      0.5 + (position.getX(i) - x) / size,
+      0.5 + (position.getY(i) - y) / size,
+    );
+  }
+  mesh.geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+}
+
+export function buildJet(art) {
   const group = new T.Group();
   const paint = (color, shine = 50) =>
     new T.MeshStandardMaterial({
@@ -249,8 +229,8 @@ export function buildJet() {
       side: T.DoubleSide,
     });
   const white = paint(0xe4e1da),
-    onyx = paint(0x0c0d13),
-    silver = paint(0xdacfb6),
+    crimson = paint(0xa50025),
+    ribbon = ribbonPaint(),
     steel = paint(0xbcc4c8, 95),
     dark = paint(0x101923),
     black = paint(0x020406);
@@ -261,7 +241,7 @@ export function buildJet() {
     return obj;
   }
   const hull = paint(0xffffff, 75);
-  hull.map = livery();
+  group.userData.setLivery = dressCabin(hull, art);
   group.userData.cabin = hull;
   group.userData.lights = [];
   const windows = document.createElement("canvas");
@@ -373,18 +353,19 @@ export function buildJet() {
     geo.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
     geo.setIndex(faces);
     geo.computeVertexNormals();
-    add(geo, material);
+    return add(geo, material);
   }
-  foil(
+  const fin = foil(
     [
       [1.3, 0, -9.3, 7.6, 0.32],
       [2.6, 0, -11.5, 5.5, 0.29],
       [7, 0, -15.2, 2.4, 0.12],
       [7.25, 0, -15.55, 1.95, 0.08],
     ],
-    onyx,
+    ribbon,
     true,
   );
+  projectRibbon(fin, -15.35, 4.3, 3.35);
   // Upper fairing, aerials and anti-collision lens.
   const dome = add(new T.SphereGeometry(1, 32, 14), white, -5.8, 1.93);
   dome.scale.set(1.11, 0.24, 0.42);
@@ -453,14 +434,6 @@ export function buildJet() {
 
     foil(
       [
-        [2.3, s * 0.29, -13.4, 1.1, 0.018],
-        [6.7, s * 0.12, -16.3, 0.78, 0.018],
-      ],
-      silver,
-      true,
-    );
-    foil(
-      [
         [s, 0.8, -11.3, 4.5, 0.24],
         [s * 6.7, 1.9, -16.1, 1.55, 0.09],
       ],
@@ -482,7 +455,7 @@ export function buildJet() {
         [17.72 * s, 1.71, -5.25, 1.08, 0.05],
         [18.05 * s, 3.16, -6.15, 0.42, 0.04],
       ],
-      onyx,
+      crimson,
     );
     for (const z of [6.5, 10, 13.5]) {
       const x = -4.6 - (z - 6.5) * 0.19;
@@ -529,7 +502,7 @@ export function buildJet() {
     );
     intake.rotation.y = Math.PI / 2;
 
-    add(
+    const nacelle = add(
       shell([
         [-1, 0.8],
         [0.2, 1.2],
@@ -537,11 +510,12 @@ export function buildJet() {
         [3.6, 1.31],
         [4.1, 1.25],
       ]),
-      onyx,
+      ribbon,
       0,
       y,
       z,
     );
+    projectRibbon(nacelle, 2, 0, 2.7);
     add(
       shell([
         [4.1, 1.25],

@@ -10,10 +10,12 @@ export default function Aircraft({ reduced }) {
     }
     let disposed = false,
       cleanup;
-    import("../graphics/flight")
-      .then(({ fly }) => {
+    const art = new Image();
+    art.src = "/cruzair.webp";
+    Promise.all([import("../graphics/flight"), art.decode()])
+      .then(([{ fly }]) => {
         if (!disposed) {
-          cleanup = fly(host);
+          cleanup = fly(host, art);
           if (!cleanup) fallback();
         }
       })
