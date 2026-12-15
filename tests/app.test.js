@@ -96,43 +96,62 @@ try {
   }
   await click(".play");
   assert.equal(await p.evaluate(() => document.activeElement.id), "explorar");
-  await click(".explorer a[href='#mantenimiento']");
-  await check(".score", "2 pendientes");
+  const startY = await p.evaluate(() => scrollY);
+  for (const name of ["Carga", "Mantenimiento", "Agroenergía", "Dirección"]) {
+    await p
+      .getByRole("button", { name, exact: true })
+      .and(p.locator(".explorer button"))
+      .click();
+    await check(".explorer", "Indicador");
+    assert.equal(await p.evaluate(() => scrollY), startY);
+    await click(".slides div:last-child button");
+  }
+  await click("#cruzair .chapter-switch button:first-child");
+  assert.equal(await p.evaluate(() => scrollY), startY);
+  assert.equal(
+    await p.locator("#cruzair [data-beat=demo]").evaluate((el) => el.inert),
+    true,
+  );
+  await click("#logistica .info-open");
+  await p.waitForSelector("#logistica dialog[open]");
+  await p.keyboard.press("Escape");
+  assert.equal(await p.locator('.split a[href^="#"]').count(), 0);
+  await check(".score", "4 pendientes");
+  await click("#mantenimiento .chapter-switch button:last-child");
   await click("#receive");
   await check("#order", "listo para revisión");
-  await check(".score", "1 pendiente");
   await click("#orders button:last-child");
   await click("#receive");
-  await check(".score", "0 pendientes");
-  await click("#receive");
-  await check("#priority", "OT-042");
+  await check("#order", "listo para revisión");
+  await check(".score", "4 pendientes");
   await click("#markets button:last-child");
   await check("#scenario", "120 min");
+  await click("#neosur .chapter-switch button:last-child");
   await p.waitForSelector("#globe canvas");
   await p.screenshot({ path: "/tmp/all.jpg", fullPage: true });
   await p.locator("figure").screenshot({ path: "/tmp/map.jpg" });
+  await click("#logistica .chapter-switch button:last-child");
   await click("#generate");
   await click("#cases button:last-child");
   await check("#events", "factura");
+  await click("#agroenergia .chapter-switch button:last-child");
   await click("#batches button:nth-child(2)");
   await check("#batch", "pendiente");
-  await check(".score", "3 pendientes");
+  await check(".score", "4 pendientes");
+  await click("#inteligencia .chapter-switch button:last-child");
   await click("#breakdown button:first-child");
   await check("#priority", "factura");
   await click("#breakdown button:last-child");
   await check("#priority", "certificado");
-  await click("#agroenergia .link");
-  await check("#plan", "origen de un lote");
-  await p.selectOption(".pilot select", "mantenimiento");
-  const [download] = await Promise.all([
-    p.waitForEvent("download"),
-    click(".pilot a"),
-  ]);
-  assert.match(
-    readFileSync(await download.path(), "utf8"),
-    /Planificación del taller/,
-  );
-  await check("#reunion", "Una primera iniciativa");
+  await check("#reunion", "hasta 12 personas");
+  assert.equal(await p.locator(".shadows span").count(), 9);
+  assert.equal(await p.locator("#reunion select").count(), 0);
+  await check(".summary-download", "Descargar sumario en PDF");
+  await p.evaluate(() => scrollBy(0, -150));
+  await p.waitForSelector(".to-top");
+  await click(".to-top");
+  await p.waitForFunction(() => scrollY === 0);
+  await p.locator(".to-top").waitFor({ state: "detached" });
   assert.equal(await p.locator("#meeting").count(), 0);
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await p.setViewportSize({ width: 1366, height: 768 });
@@ -161,17 +180,18 @@ try {
     // North is up. Check independent initial bearings from Viru Viru.
     for (const [leg, degrees] of [
       [0, 113],
-      [2, 146],
-      [4, 167],
+      [4, -21],
+      [6, 42],
     ]) {
       const out = trackAt(leg + 0.5, w, h);
-      const back = trackAt(leg + 1.5, w, h);
+
       assert.ok(Math.abs(90 + (out.heading * 180) / Math.PI - degrees) < 1);
-      assert.ok(Math.cos(out.heading - back.heading) < -0.999);
+      if (leg === 4)
+        assert.ok(Math.cos(out.heading - trackAt(5.5, w, h).heading) < -0.999);
     }
-    const bounds = [2 * h, 4 * h, 6 * h];
+    const bounds = Array.from({ length: 7 }, (_, i) => 2 * (i + 1) * h);
     let prev = trackAt(0, w, h);
-    for (let y = 1; y < 7 * h; y++) {
+    for (let y = 1; y < 15 * h; y++) {
       const track = trackAt(flightPosition(y, bounds, h), w, h);
       // Measure motion relative to the moving map.
       const dx = track.x - track.ox - (prev.x - prev.ox),
@@ -205,6 +225,7 @@ try {
   await p.waitForFunction(
     () => !document.documentElement.classList.contains("lenis-scrolling"),
   );
+  assert.equal(await p.locator(".route-info").count(), 0);
   const activeModel = await model.elementHandle();
   const ids = [
     "historia",
@@ -241,7 +262,7 @@ try {
     );
     const box = await section.boundingBox();
     assert.ok(Math.abs(box.x + box.width / 2 - 683) < 1);
-    const airport = ["VVI", "GRU", "VVI", "ASU", "VVI", "EZE", "VVI", "GRU"][i];
+    const airport = ["VVI", "GRU", "ASU", "EZE", "VVI", "MIA", "VVI", "MAD"][i];
     await p.waitForFunction(
       (code) =>
         document.querySelector(".map-pin.nearest text[data-code=" + code + "]"),
@@ -321,8 +342,10 @@ try {
   await p
     .locator("#cruzair")
     .evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+  await click("#neosur .chapter-switch button:last-child");
   await p.waitForSelector("#globe canvas");
   await p.locator("#globe canvas").hover();
+  await click("#neosur .chapter-switch button:first-child");
   await click("#markets button:last-child");
   await check("#scenario", "120 min");
   await p.setViewportSize({ width: 360, height: 820 });
@@ -333,7 +356,7 @@ try {
   await p
     .locator("#cruzair")
     .evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-  assert.ok((await bounds("#cruzair .tag")).y < 100);
+  assert.ok((await bounds("#cruzair .chapter-switch")).y < 100);
   assert.equal(
     await p
       .locator(".explorer")
@@ -366,6 +389,19 @@ try {
   assert.ok(left[0] < 100 && right[0] > 260);
   assert.ok(left[1] > 200 && right[1] > left[1] + 150);
   assert.deepEqual(await trace(500), left);
+  await p.waitForFunction(
+    () =>
+      document
+        .querySelector(".wake")
+        .style.getPropertyValue("--wake-direction") === "to top",
+  );
+  await trace(1450);
+  await p.waitForFunction(
+    () =>
+      document
+        .querySelector(".wake")
+        .style.getPropertyValue("--wake-direction") === "to bottom",
+  );
   assert.equal(await p.locator(".wake path").count(), 2);
   assert.equal(
     await p.evaluate(() => document.documentElement.scrollWidth),
@@ -392,7 +428,9 @@ try {
     await p.locator(".wake").evaluate((el) => getComputedStyle(el).opacity),
     "0",
   );
-  await click("footer a");
+  assert.ok((await bounds(".progress")).width > 359);
+  await p.evaluate(() => scrollBy(0, -100));
+  await click(".to-top");
   await p.waitForFunction(() => scrollY < 1);
   await p.emulateMedia({ reducedMotion: "reduce" });
   await model.waitFor({ state: "detached" });

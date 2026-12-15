@@ -22,19 +22,20 @@ export function traceRoute(host) {
   });
   host.prepend(svg);
   let previous;
-  function draw(scroll, w, h, size, finish) {
-    const key = [scroll, w, h, finish].join("/");
+  function draw(scroll, w, h, size, finish, reverse, turn) {
+    const key = [scroll, w, h, finish, reverse, turn].join("/");
     if (previous === key) return;
     previous = key;
     const route = routeAt(scroll, w, h);
     const fade =
+      Math.abs(Math.cos(turn * Math.PI)) *
       ease(clamp((scroll / h - 0.32) / 0.36)) *
       (1 - ease(clamp(finish / 0.22)));
     svg.style.opacity = fade;
     if (fade) {
       const paths = ["", ""];
       for (let i = 0; i <= 64; i++) {
-        const step = scroll - (i / 64) * h;
+        const step = scroll + (reverse ? 1 : -1) * (i / 64) * h;
         const { x, y, heading } = routeAt(step, w, h);
         const offset = size * (0.15 + 0.001 * i);
         for (const j of [0, 1]) {
@@ -43,10 +44,18 @@ export function traceRoute(host) {
           const py = y - scroll + Math.cos(heading) * d;
           paths[j] += (i ? "L" : "M") + px.toFixed(1) + " " + py.toFixed(1);
         }
-        if (y < scroll - size || step < 0) break;
+        if (y < scroll - size || y > scroll + innerHeight + size || step < 0)
+          break;
       }
       trails.forEach((path, j) => path.setAttribute("d", paths[j]));
-      svg.style.setProperty("--tail", route.y - scroll + "px");
+      svg.style.setProperty(
+        "--wake-direction",
+        reverse ? "to top" : "to bottom",
+      );
+      svg.style.setProperty(
+        "--tail",
+        (reverse ? innerHeight - (route.y - scroll) : route.y - scroll) + "px",
+      );
     }
   }
   return { draw, dispose: () => svg.remove() };

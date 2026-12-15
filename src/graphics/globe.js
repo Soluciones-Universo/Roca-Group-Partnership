@@ -1,3 +1,4 @@
+import { cities } from "./navigation";
 import { Vector3 } from "three";
 import atlas from "world-atlas/countries-110m.json";
 import { mesh } from "topojson-client";
@@ -6,7 +7,7 @@ const rad = Math.PI / 180;
 function point([x, y]) {
   return new Vector3()
     .setFromSphericalCoords(1, (90 - y) * rad, (x + 62) * rad)
-    .applyAxisAngle(new Vector3(1, 0, 0), -17 * rad);
+    .applyAxisAngle(new Vector3(1, 0, 0), 10 * rad);
 }
 export function init(host, reduced) {
   const canvas = document.createElement("canvas");
@@ -21,8 +22,9 @@ export function init(host, reduced) {
     lines.push(Array.from({ length: 361 }, (_, j) => point([j, i])));
   for (let i = 0; i < 360; i += 10)
     lines.push(Array.from({ length: 181 }, (_, j) => point([i, j - 90])));
-  const origin = point([-63.14, -17.64]);
-  const ends = [point([-46.47, -23.43]), point([-58.54, -34.82])];
+  const origin = point(cities.VVI);
+  const codes = ["GRU", "EZE", "MIA", "MAD"];
+  const ends = codes.map((code) => point(cities[code]));
   let index = 0,
     target = 0,
     angle = reduced ? 0 : -0.85,
@@ -102,7 +104,7 @@ export function init(host, reduced) {
       c.beginPath();
       c.arc(x, y, 9, 0, Math.PI * 2);
       c.fill();
-      c.fillText(["VVI", "GRU", "EZE"][i], x + (i ? 16 : -83), y + 8);
+      c.fillText(["VVI", ...codes][i], x + (i ? 16 : -83), y + 8);
     });
   }
   function tick(t) {
@@ -123,7 +125,7 @@ export function init(host, reduced) {
   return {
     select(i) {
       index = i;
-      target = i ? 0.1 : -0.12;
+      target = i ? -0.24 : -0.35;
       draw(0);
     },
     dispose() {

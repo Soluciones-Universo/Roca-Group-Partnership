@@ -21,14 +21,16 @@ export function flightPosition(scroll, boundaries, height) {
   );
 }
 
-// Planned destinations, not a timetable. https://erbol.com.bo/node/50015
+// Illustrative itinerary only. Coordinates are longitude, latitude.
 export const cities = {
   VVI: [-63.14, -17.64, "Santa Cruz"],
+  MIA: [-80.29, 25.8, "Miami"],
+  MAD: [-3.57, 40.47, "Madrid"],
   GRU: [-46.47, -23.43, "São Paulo"],
   ASU: [-57.52, -25.24, "Asunción"],
   EZE: [-58.54, -34.82, "Buenos Aires"],
 };
-const stops = ["VVI", "GRU", "VVI", "ASU", "VVI", "EZE", "VVI", "GRU"];
+const stops = ["VVI", "GRU", "ASU", "EZE", "VVI", "MIA", "VVI", "MAD"];
 
 // Azimuthal equidistant projection centered on Viru Viru. Radial lines
 // retain the initial great-circle bearing and distance from the hub.
@@ -60,7 +62,8 @@ export function trackAt(position, w, h) {
     [x1, y1] = airports[to];
   // A slight offset separates the two directions. Tangents match at
   // every stop, including the change of destination over Santa Cruz.
-  const bend = (from === "VVI" ? 1 : -1) * Math.hypot(x1 - x0, y1 - y0) * 0.085;
+  const bend = (leg % 2 ? -1 : 1) * Math.hypot(x1 - x0, y1 - y0) * 0.085;
+  const slope = 0.65;
   const t = position - leg;
   const offset = 3 * t * (1 - t) * bend;
   const dx = x1 - x0,
@@ -68,10 +71,10 @@ export function trackAt(position, w, h) {
   // Pan the north-up chart beneath the aircraft. Keep the reading column
   // clear while retaining the projected trajectory relative to the ground.
   const groundX = x0 + dx * ease(t) + offset;
-  const groundY = y0 + dy * ease(t) - offset;
-  const scale = Math.max(w / 25, h / 30);
-  const x = w * (0.838 + groundX * 0.00175);
-  const y = h * (0.33 + groundY * 0.021);
+  const groundY = y0 + dy * ease(t) + slope * offset;
+  const scale = Math.max(w / 55, h / 60);
+  const x = w * (0.84 + 0.024 * Math.tanh(groundX / 17));
+  const y = h * (0.5 + 0.225 * Math.tanh(groundY / 24));
   const ox = x - scale * groundX,
     oy = y - scale * groundY;
   const tangent = 3 * (1 - 2 * t) * bend;
@@ -81,15 +84,20 @@ export function trackAt(position, w, h) {
     t,
     leg,
     position,
-    span: Math.min(0.255 * w, 2 * Math.min(x, w - x) - 0.034 * w, h * 0.48),
+    span: Math.min(
+      0.255 * w,
+      2 * (x - w * 0.706),
+      2 * Math.min(x, w - x) - 0.034 * w,
+      h * 0.48,
+    ),
     scale,
     ox,
     oy,
-    path: `M${x0} ${y0} C${x0 + bend} ${y0 - bend} ${x1 + bend} ${y1 - bend} ${x1} ${y1}`,
+    path: `M${x0} ${y0} C${x0 + bend} ${y0 + slope * bend} ${x1 + bend} ${y1 + slope * bend} ${x1} ${y1}`,
     x,
     y,
     heading: Math.atan2(
-      6 * t * (1 - t) * dy - tangent,
+      6 * t * (1 - t) * dy + slope * tangent,
       6 * t * (1 - t) * dx + tangent,
     ),
   };

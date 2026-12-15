@@ -1,16 +1,24 @@
 import Lenis from "lenis";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
-import { ArrowUpRight, Play, Pause, Menu, X, ArrowDown } from "lucide-react";
+import {
+  ArrowUpRight,
+  Play,
+  Pause,
+  Menu,
+  X,
+  ArrowDown,
+  ArrowUp,
+} from "lucide-react";
 import { Cargo, Batches, Network } from "./components/Demos";
 import {
   Explorer,
   Reference,
   Maintenance,
   Intelligence,
-  Pilot,
+  Team,
 } from "./components/Operations";
-import Chapter from "./components/Chapter";
+import Chapter, { Info } from "./components/Chapter";
 import Aircraft from "./components/Aircraft";
 
 function StoryAudio({ name, src, active, setActive }) {
@@ -60,7 +68,7 @@ function StoryAudio({ name, src, active, setActive }) {
   );
 }
 
-function Hero() {
+function Hero({ openExplorer, openTeam }) {
   const [sound, setSound] = useState(false);
   const [open, setOpen] = useState(false);
   const audio = useRef(null);
@@ -152,10 +160,14 @@ function Hero() {
         </h1>
         <p>Tecnología que acompaña una visión de largo plazo.</p>
         <div className="actions">
-          <a className="btn" href="#reunion">
-            Elegir piloto <ArrowUpRight />
+          <a className="btn" href="#reunion" onClick={() => openTeam(true)}>
+            Equipo <ArrowUpRight />
           </a>
-          <a className="play" href="#explorar">
+          <a
+            className="play"
+            href="#explorar"
+            onClick={() => openExplorer(true)}
+          >
             <span>
               <Play size={12} fill="currentColor" />
             </span>
@@ -180,12 +192,45 @@ function Hero() {
     </section>
   );
 }
+function JourneyControls() {
+  const bar = useRef(null);
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    function update() {
+      const y = Math.max(0, scrollY);
+      const total = document.documentElement.scrollHeight - innerHeight;
+      bar.current.style.transform =
+        "scaleX(" + Math.min(1, y / Math.max(total, 1)) + ")";
+      if (last !== y) setUp(y > 0 && y < last);
+      last = y;
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(document.body);
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+    };
+  }, []);
+  return (
+    <>
+      <div ref={bar} className="progress" aria-hidden="true" />
+      {up && (
+        <a href="#inicio" className="to-top">
+          <ArrowUp size={17} />
+          Subir arriba
+        </a>
+      )}
+    </>
+  );
+}
+
 function App() {
+  const [exploring, openExplorer] = useState(location.hash === "#explorar");
+  const [team, openTeam] = useState(false);
   const [activeStoryAudio, setActiveStoryAudio] = useState(null);
-  const [received, setReceived] = useState([false, false]);
-  const [mode, setMode] = useState(0);
-  const [batch, setBatch] = useState(0);
-  const [pilot, setPilot] = useState("logistica");
   const [reduced, setReduced] = useState(
     () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -224,7 +269,7 @@ function App() {
       if (!target) return;
       event.preventDefault();
       const focusTarget = () => {
-        target.tabIndex = -1;
+        if (!target.matches("button")) target.tabIndex = -1;
         target.focus({ preventScroll: true });
       };
       if (scroll) scroll.scrollTo(target, { onComplete: focusTarget });
@@ -243,7 +288,7 @@ function App() {
     <>
       <Aircraft reduced={reduced} />
       <main>
-        <Hero />
+        <Hero openExplorer={openExplorer} openTeam={openTeam} />
         <section id="historia">
           <div className="tag">Santa Cruz · Bolivia</div>
           <h2>
@@ -286,7 +331,13 @@ function App() {
             Los proyectos y las rutas anunciadas están sujetos a cambios.
           </p>
         </section>
-        <Chapter id="cruzair" demoId="explorar" demo={<Explorer />}>
+        <Chapter
+          id="cruzair"
+          demoId="explorar"
+          active={exploring}
+          onChange={openExplorer}
+          demo={<Explorer />}
+        >
           <div className="tag">01 / Alianza tecnológica</div>
           <h2>
             La tecnología detrás de <em>cada operación.</em>
@@ -304,8 +355,8 @@ function App() {
             En 2022, Norse Atlantic eligió New Skies para sus reservas.
           </Reference>
         </Chapter>
-        <Network reduced={reduced} onPilot={() => setPilot("neosur")} />
-        <Chapter id="logistica" demo={<Cargo mode={mode} setMode={setMode} />}>
+        <Network reduced={reduced} />
+        <Chapter id="logistica" demo={<Cargo />}>
           <div className="tag">03 / Logística · Carga general B2B</div>
           <h2>
             Una guía para seguir <em>cada envío.</em>
@@ -314,34 +365,19 @@ function App() {
             Cotice un envío desde Viru Viru y siga la carga de mano en mano. Si
             falta una factura, vea quién puede resolverlo.
           </p>
-          <details>
-            <summary>Del ejemplo a la operación</summary>Validaremos un corredor
-            de carga general con un operador autorizado. El servicio courier
-            tiene otro procedimiento. Mediremos el tiempo de cotización, los
-            eventos con hora y responsable y la rapidez para detectar
-            incidentes.
-          </details>
+          <Info title="Del ejemplo a la operación">
+            Validaremos un corredor de carga general con un operador autorizado.
+            El servicio courier tiene otro procedimiento. Mediremos el tiempo de
+            cotización, los eventos con hora y responsable y la rapidez para
+            detectar incidentes.
+          </Info>
           <Reference href="https://aircargoweek.com/avianca-cargo-and-gollog-expand-ibs-software-agreement-in-digital-drive/">
             Avianca Cargo renovó su acuerdo para gestionar operaciones de carga
             con iCargo.
           </Reference>
-          <a
-            className="link"
-            href="#reunion"
-            onClick={() => setPilot("logistica")}
-          >
-            Revisar el corredor ↗
-          </a>
         </Chapter>
-        <Maintenance
-          received={received}
-          setReceived={setReceived}
-          onPilot={() => setPilot("mantenimiento")}
-        />
-        <Chapter
-          id="agroenergia"
-          demo={<Batches i={batch} setBatch={setBatch} />}
-        >
+        <Maintenance />
+        <Chapter id="agroenergia" demo={<Batches />}>
           <div className="tag">05 / Agroenergía</div>
           <h2>
             Del origen <em>a la entrega.</em>
@@ -350,38 +386,26 @@ function App() {
             El costo de la biomasa cambia con la distancia y la temporada.
             Compare dos lotes y revise qué documentos respaldan su origen.
           </p>
-          <details>
-            <summary>Alcance de los datos</summary>Mediremos el origen
-            documentado, las diferencias de volumen y el tiempo para reconstruir
-            cada historial. La viabilidad industrial, la aprobación de
-            combustibles, la elegibilidad CORSIA y las reducciones de emisiones
-            requieren verificaciones independientes.
-          </details>
+          <Info title="Alcance de los datos">
+            Mediremos el origen documentado, las diferencias de volumen y el
+            tiempo para reconstruir cada historial. La viabilidad industrial, la
+            aprobación de combustibles, la elegibilidad CORSIA y las reducciones
+            de emisiones requieren verificaciones independientes.
+          </Info>
           <Reference href="https://www.solinftec.com/pt-br/cana-de-acucar-latam/">
             En el sector cañero, Solinftec ofrece herramientas de trazabilidad y
             logística de cosecha.
           </Reference>
-          <a
-            className="link"
-            href="#reunion"
-            onClick={() => setPilot("agroenergia")}
-          >
-            Evaluar la trazabilidad ↗
-          </a>
         </Chapter>
-        <Intelligence
-          received={received}
-          mode={mode}
-          batch={batch}
-          onPilot={() => setPilot("inteligencia")}
-        />
-        <Pilot selected={pilot} onSelect={setPilot} />
+        <Intelligence />
+        <Team active={team} onChange={openTeam} />
       </main>
       <footer>
         Soluciones Informáticas Universo · Ingeniería de software &nbsp; /
-        &nbsp; Santa Cruz, Bolivia <a href="#inicio">Volver arriba ↑</a>
+        &nbsp; Santa Cruz, Bolivia
         <div className="final-flight" aria-hidden="true" />
       </footer>
+      <JourneyControls />
     </>
   );
 }

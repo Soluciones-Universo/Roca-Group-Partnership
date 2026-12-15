@@ -31,7 +31,7 @@ function shell(profile, segments = 64) {
   return geo;
 }
 
-function livery(art, macaw) {
+function livery(art, logo, macaw) {
   const canvas = document.createElement("canvas");
   canvas.width = 2048;
   canvas.height = 704;
@@ -135,13 +135,11 @@ function livery(art, macaw) {
     }
     g.translate(2220, 232);
     g.scale(side, 1);
-    g.textAlign = "center";
-    g.font = "italic bold 184px Arial";
-    g.lineWidth = 14;
-    g.strokeStyle = "white";
-    g.strokeText("CruzAir", 0, 0);
-    g.fillStyle = "#8f0024";
-    g.fillText("CruzAir", 0, 0);
+    g.fillStyle = "#990020";
+    g.beginPath();
+    g.roundRect(-475, -185, 950, 200, 90);
+    g.fill();
+    g.drawImage(logo, -420, -167, 840, 164);
     g.restore();
   }
   const map = new T.CanvasTexture(canvas);
@@ -151,9 +149,9 @@ function livery(art, macaw) {
 }
 
 // Keep both paints resident. Only the reveal position changes on scroll.
-function dressCabin(hull, art) {
-  hull.map = livery(art, false);
-  const feathers = livery(art, true);
+function dressCabin(hull, art, logo) {
+  hull.map = livery(art, logo, false);
+  const feathers = livery(art, logo, true);
   const progress = { value: 0 };
   hull.onBeforeCompile = (shader) => {
     shader.uniforms.feathers = { value: feathers };
@@ -179,23 +177,13 @@ function dressCabin(hull, art) {
 }
 
 // Project the same white ribbon onto both sides of the fin and nacelles.
-function ribbonPaint() {
+function ribbonPaint(mark) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
   const g = canvas.getContext("2d");
   g.fillStyle = "#990020";
   g.fillRect(0, 0, 256, 256);
-  g.fillStyle = "#fffaf3";
-  g.fill(
-    new Path2D(
-      "M12 196 Q94 148 143 90 Q187 45 241 51 Q190 73 154 121 Q102 175 12 196",
-    ),
-  );
-  g.strokeStyle = "#990020";
-  g.lineWidth = 4;
-  const arc = new Path2D("M14 71 C118 54 128 172 237 183 C153 201 91 97 14 71");
-  g.stroke(arc);
-  g.fill(arc);
+  g.drawImage(mark, 23, 23, 210, 210);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
@@ -219,7 +207,7 @@ function projectRibbon(mesh, x, y, size) {
   mesh.geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
 }
 
-export function buildJet(art) {
+export function buildJet(art, logo, mark) {
   const group = new T.Group();
   const paint = (color, shine = 50) =>
     new T.MeshStandardMaterial({
@@ -230,7 +218,7 @@ export function buildJet(art) {
     });
   const white = paint(0xe4e1da),
     crimson = paint(0xa50025),
-    ribbon = ribbonPaint(),
+    ribbon = ribbonPaint(mark),
     steel = paint(0xbcc4c8, 95),
     dark = paint(0x101923),
     black = paint(0x020406);
@@ -241,7 +229,7 @@ export function buildJet(art) {
     return obj;
   }
   const hull = paint(0xffffff, 75);
-  group.userData.setLivery = dressCabin(hull, art);
+  group.userData.setLivery = dressCabin(hull, art, logo);
   group.userData.cabin = hull;
   group.userData.lights = [];
   const windows = document.createElement("canvas");
@@ -638,6 +626,37 @@ export function buildJet(art) {
       1.21,
       17.45 * s,
     );
+  }
+  const gear = new T.Group();
+  group.add(gear);
+  group.userData.gear = gear;
+  for (const [x, z] of [
+    [13, 0],
+    [-2, 3],
+    [-2, -3],
+  ]) {
+    add(new T.CylinderGeometry(0.12, 0.15, 3.6), steel, x, -2.65, z, gear);
+    const radius = x > 0 ? 0.38 : 0.56;
+    for (const side of [-1, 1]) {
+      const wheel = add(
+        new T.CylinderGeometry(radius, radius, 0.34, 24),
+        dark,
+        x,
+        -5 + radius,
+        z + side * 0.24,
+        gear,
+      );
+      wheel.rotation.x = Math.PI / 2;
+      const hub = add(
+        new T.CylinderGeometry(radius * 0.53, radius * 0.53, 0.36, 20),
+        steel,
+        x,
+        -5 + radius,
+        z + side * 0.24,
+        gear,
+      );
+      hub.rotation.x = Math.PI / 2;
+    }
   }
   return group;
 }
