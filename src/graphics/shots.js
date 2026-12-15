@@ -14,21 +14,26 @@ const keys = [
   [-182, 16, 65, -4, 0.57],
   [-220, 3, 69, 8, 0.428], // Cargo: below the wing
   [-269, 1, 52, 12, 0.59], // Head-on through the turn
-  [-306, 68, 81, 3, 0.374], // Sourcing: survey from above
-  [-353, 10, 60, 4, 0.565],
-  [-398, 6, 92, -4, 0.425], // Meeting: settle into a three-quarter view
+  [-310, -7, 76, 3, 0.416], // Maintenance: rise from under the nacelle
+  [-354, 22, 58, -8, 0.56],
+  [-401, 65, 84, -4, 0.374], // Sourcing: survey from above
+  [-448, 37, 64, 7, 0.55],
+  [-493, 18, 80, 4, 0.411], // Overview: look back over the wing
+  [-538, 10, 60, 4, 0.565],
+  [-578, 6, 92, -4, 0.425], // Meeting: settle into a three-quarter view
 ];
 
 export function shotAt(progress) {
-  const f = clamp(progress / 6) * 12;
-  const j = Math.min(11, Math.floor(f)),
+  const end = keys.length - 1;
+  const f = clamp((progress * 2) / end) * end;
+  const j = Math.min(end - 1, Math.floor(f)),
     t = f - j;
   const [a, b, c, d] = [-1, 0, 1, 2].map(
-    (k) => keys[Math.max(0, Math.min(12, j + k))],
+    (k) => keys[Math.max(0, Math.min(end, j + k))],
   );
   const [az, el, dist, bank, width] = b.map((v, i) => {
     const u = j === 0 ? 0 : (c[i] - a[i]) / 2,
-      w = j === 11 ? 0 : (d[i] - v) / 2;
+      w = j === end - 1 ? 0 : (d[i] - v) / 2;
     return (
       v +
       t * (u + t * (3 * (c[i] - v) - 2 * u - w + t * (2 * (v - c[i]) + u + w)))

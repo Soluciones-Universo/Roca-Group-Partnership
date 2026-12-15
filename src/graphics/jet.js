@@ -228,9 +228,9 @@ function livery() {
       g.translate(410, 0);
       g.scale(-1, 1);
     }
-    g.font = "100px Georgia";
+    g.font = "82px Georgia";
     g.fillStyle = "#101117";
-    g.fillText("A L T U R A", 0, 0);
+    g.fillText("U N I V E R S O", -60, 0, 570);
     g.restore();
   }
   const map = new T.CanvasTexture(canvas);

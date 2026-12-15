@@ -1,4 +1,5 @@
 import { createChoreography } from "./choreography";
+import { routeAt, traceRoute } from "./route";
 import * as T from "three";
 import { buildJet } from "./jet";
 import { crossingAt, chapterAt, shotAt, clamp, ease } from "./shots";
@@ -85,8 +86,10 @@ export function fly(host) {
   renderer.toneMapping = T.AgXToneMapping;
   renderer.toneMappingExposure = 0.91;
   renderer.autoClear = false;
+  const wakeTrail = traceRoute(host);
   host.append(canvas);
   const hero = document.getElementById("inicio");
+  const finale = document.querySelector(".final-flight");
   const chapters = [...document.querySelectorAll("main section")];
   const choreography = createChoreography(chapters);
   const origin = new T.Vector3();
@@ -117,8 +120,9 @@ export function fly(host) {
     anchors,
     steps,
     boundaries,
-    stage,
     heroHeight,
+    endScroll,
+    finalY,
     raf,
     prev = 0,
     px = 0,
@@ -132,12 +136,21 @@ export function fly(host) {
   }
   function measure() {
     heroHeight = hero.offsetHeight;
-    stage = Math.max(136, Math.min(224, h * 0.23));
-    choreography.measure(h, w <= 820 ? stage : 0);
+    if (w <= 820) {
+      endScroll = document.documentElement.scrollHeight - h;
+      finalY =
+        finale.getBoundingClientRect().top +
+        scrollY +
+        finale.offsetHeight / 2 -
+        endScroll;
+      wake();
+      return;
+    }
+    choreography.measure(h);
     const focus = h * 0.5;
     boundaries = chapters.slice(2).map((el) => el.offsetTop);
     // Align the orbit to the point where each layer is fully open, even
-    // when a disclosure opens or a booking confirmation shrinks the form.
+    // when a disclosure opens or a demo changes height.
     anchors = [0, heroHeight * 0.38];
     steps = [0, 0.5];
     for (const [i, el] of chapters.entries()) {
@@ -154,7 +167,9 @@ export function fly(host) {
     wake();
   }
   function layout() {
+    const wasDesktop = w > 820;
     w = document.documentElement.clientWidth;
+    if (wasDesktop && w <= 820) choreography.dispose();
     h = innerHeight;
     renderer.setPixelRatio(
       Math.min(devicePixelRatio, 2, Math.sqrt(2400000 / (w * h))),
@@ -169,6 +184,7 @@ export function fly(host) {
     wake();
   }
   const observer = new ResizeObserver(measure);
+  observer.observe(finale.parentElement);
   chapters.forEach((el) => observer.observe(el));
   document
     .querySelectorAll(".beat > *, .story")
@@ -191,17 +207,43 @@ export function fly(host) {
     px += (mx - px) * 0.1;
     py += (my - py) * 0.1;
     const time = ms / 1000;
-    const progress = chapterAt(scroll, anchors, steps);
     const mobile = w <= 820;
-    const intro = ease(clamp(scroll / (heroHeight * 0.68)));
+    const progress = mobile ? 0 : chapterAt(scroll, anchors, steps);
+    // Reverse the opening camera move as the last stretch of runway enters.
+    const finish = mobile
+      ? clamp(1 - (endScroll - scroll) / (heroHeight * 0.46))
+      : 0;
+    const intro =
+      ease(clamp(scroll / (heroHeight * (mobile ? 0.46 : 0.68)))) *
+      (1 - ease(finish));
     const reveal = 1 - ease(clamp(scroll / (heroHeight * 0.245)));
-    const { az, el, dist, bank, width } = shotAt(progress);
-    choreography.render(scroll, bank);
-    const mark = crossingAt(scrollY, boundaries, h, mobile);
-    const cx = w * (0.5 + mark.side * (mobile ? 0.151 : 0.243) * intro);
-    const cy =
-      (mobile ? 0.27 : 0.337) * heroHeight * (1 - intro) +
-      (mobile ? stage : h) * mark.vertical * intro;
+    let { az, el, dist, bank, width } = shotAt(progress);
+    const mark = mobile ? null : crossingAt(scrollY, boundaries, h, false);
+    const size = Math.min(w * 0.32, h * 0.2, 182);
+    let cx, cy;
+    if (mobile) {
+      const route = routeAt(scroll, w, heroHeight);
+      const approach = ease(clamp(finish / 0.85));
+      cx = route.x + (w / 2 - route.x) * approach;
+      cy = (route.y - scroll) * (1 - approach) + finalY * approach;
+      // The nose points along +X. Look down from the port side, then
+      // rotate the view to follow the tangent of the ground track.
+      az += (Math.PI - az) * intro;
+      el += (1.48 - el) * intro;
+      bank += (route.heading - bank) * intro;
+      wakeTrail.draw(scroll, w, heroHeight, size, finish);
+      host.style.setProperty(
+        "--flight",
+        1 -
+          0.68 *
+            ease(clamp(scroll / (heroHeight * 0.14))) *
+            (1 - ease(clamp((finish - 0.65) / 0.35))),
+      );
+    } else {
+      choreography.render(scroll, bank);
+      cx = w * (0.5 + mark.side * 0.243 * intro);
+      cy = 0.337 * heroHeight * (1 - intro) + h * mark.vertical * intro;
+    }
     const skyShift = 0.5 + 0.5 * Math.sin(az - 1.9);
     host.style.setProperty("--cx", cx + "px");
     host.style.setProperty("--cy", cy + "px");
@@ -212,7 +254,7 @@ export function fly(host) {
       "--rise",
       Math.min(scroll, heroHeight * 0.4) * 0.83 + "px",
     );
-    hero.inert = reveal === 0 && scrollY > heroHeight * 0.26;
+    hero.inert = !mobile && reveal === 0 && scrollY > heroHeight * 0.26;
     for (const fan of fans) fan.rotation.x = time * 6.5;
     camera.position.setFromSphericalCoords(
       dist,
@@ -236,15 +278,14 @@ export function fly(host) {
       top = Math.max(top, y);
     }
     const span = mobile
-      ? Math.min(w * 0.93, 590) * (1 - intro) +
-        Math.min(w * (0.625 + 0.205 * mark.bridge), 490) * intro
+      ? Math.min(w * 0.93, 590) * (1 - intro) + size * intro
       : w * Math.min(width, 0.425 + 0.19 * mark.bridge + 0.26 * (1 - intro));
     const maxWidth = Math.min(
       span,
       2 * Math.min(cx, w - cx) - w * (mobile ? 0.094 : 0.04),
     );
     let maxHeight = mobile
-      ? heroHeight * 0.228 * (1 - intro) + stage * 0.76 * intro
+      ? heroHeight * 0.228 * (1 - intro) + size * intro
       : heroHeight * 0.32 * (1 - intro) + h * 0.68 * intro;
     if (!mobile && mark.crossing !== -1) {
       const seam = boundaries[mark.crossing] - scrollY;
@@ -297,6 +338,7 @@ export function fly(host) {
     host.removeAttribute("style");
     host.classList.remove("ready");
     host.classList.add("static");
+    wakeTrail.dispose();
     canvas.remove();
     plane.traverse((obj) => {
       obj.geometry?.dispose();

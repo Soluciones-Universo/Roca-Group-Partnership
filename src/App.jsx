@@ -1,8 +1,15 @@
 import Lenis from "lenis";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
-import { ArrowUpRight, Play, Menu, ArrowDown } from "lucide-react";
-import { Cargo, Batches, Network, track } from "./components/Demos";
+import { ArrowUpRight, Play, Menu, X, ArrowDown } from "lucide-react";
+import { Cargo, Batches, Network } from "./components/Demos";
+import {
+  Explorer,
+  Reference,
+  Maintenance,
+  Intelligence,
+  Pilot,
+} from "./components/Operations";
 import Chapter from "./components/Chapter";
 import Aircraft from "./components/Aircraft";
 
@@ -64,19 +71,6 @@ function Hero() {
           </svg>
           Universo
         </a>
-        <nav
-          id="nav"
-          className={open ? "open" : ""}
-          onClick={() => setOpen(false)}
-        >
-          <a href="#cruzair">Cruzair</a>
-          <a href="#neosur">Neosur</a>
-          <a href="#logistica">Logística</a>
-          <a href="#agroenergia">Agroenergía</a>
-        </nav>
-        <a href="#reunion" className="outline">
-          Próximo paso <ArrowUpRight />
-        </a>
         <button
           id="menu"
           aria-label="Menú"
@@ -84,21 +78,37 @@ function Hero() {
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          <Menu />
+          {open ? <X /> : <Menu />}
         </button>
+        <nav
+          id="nav"
+          className={open ? "open" : ""}
+          onClick={() => setOpen(false)}
+        >
+          <a href="#cruzair">Alianza</a>
+          <a href="#neosur">Aviación</a>
+          <a href="#logistica">Logística</a>
+          <a href="#mantenimiento">Taller</a>
+          <a href="#agroenergia">Agroenergía</a>
+          <a href="#inteligencia">Dirección</a>
+          <a className="mobile-next" href="#reunion">
+            Próximo paso ↗
+          </a>
+        </nav>
+        <a href="#reunion" className="outline">
+          Próximo paso <ArrowUpRight />
+        </a>
       </header>
       <div className="hero">
         <h1>
           De Bolivia <span>al mundo.</span>
         </h1>
-        <p>
-          Tecnología que acompaña una visión de largo plazo.
-        </p>
+        <p>Tecnología que acompaña una visión de largo plazo.</p>
         <div className="actions">
           <a className="btn" href="#reunion">
-            Conversemos <ArrowUpRight />
+            Elegir piloto <ArrowUpRight />
           </a>
-          <a className="play" href="#cruzair">
+          <a className="play" href="#explorar">
             <span>
               <Play size={12} fill="currentColor" />
             </span>
@@ -107,7 +117,10 @@ function Hero() {
         </div>
       </div>
       <a className="scroll" href="#historia">
-        <ArrowDown /> Deslizar para explorar
+        <ArrowDown />{" "}
+        <span>
+          Deslizar<span className="scroll-detail"> para explorar</span>
+        </span>
       </a>
       <button
         id="audio"
@@ -121,6 +134,10 @@ function Hero() {
   );
 }
 function App() {
+  const [received, setReceived] = useState([false, false]);
+  const [mode, setMode] = useState(0);
+  const [batch, setBatch] = useState(0);
+  const [pilot, setPilot] = useState("logistica");
   const [reduced, setReduced] = useState(
     () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
@@ -135,12 +152,14 @@ function App() {
     return () => query.removeEventListener("change", update);
   }, []);
   useEffect(() => {
-    const scroll = reduced ? null : new Lenis({
-      autoRaf: true,
-      lerp: 0.105,
+    const scroll = reduced
+      ? null
+      : new Lenis({
+          autoRaf: true,
+          lerp: 0.105,
 
-      stopInertiaOnNavigate: true,
-    });
+          stopInertiaOnNavigate: true,
+        });
     // An anchor must not also trigger a native jump during the dolly.
     function navigate(event) {
       if (
@@ -175,12 +194,7 @@ function App() {
   return (
     <>
       <Aircraft reduced={reduced} />
-      <main
-        onClick={(event) => {
-          if (event.target.closest('a[href="#reunion"]'))
-            track("booking_click");
-        }}
-      >
+      <main>
         <Hero />
         <section id="historia">
           <div className="tag">Santa Cruz · Bolivia</div>
@@ -194,8 +208,9 @@ function App() {
             </article>
             <article>
               <h3>Cruzair</h3>Hoy,{" "}
-              <a href="https://flycruzair.com/origen">ORIGEN ↗</a> invita a
-              2.027 personas a convertirse en pasajeros fundadores.
+              <a href="https://flycruzair.com/origen">ORIGEN ↗</a> ofrece la
+              preinscripción para 2.027 plazas de fundador. La membresía
+              requiere comprar un pasaje elegible.
             </article>
             <article>
               <h3>Neosur</h3>La siguiente escala podría ser Viru Viru, como
@@ -206,15 +221,26 @@ function App() {
             Los proyectos y las rutas anunciadas están sujetos a cambios.
           </p>
         </section>
-        <Chapter id="cruzair" demo={<div className="phone panel"><h3>Una alianza que suma</h3><p>Conectar procesos, información y equipos alrededor de una prioridad concreta.</p><small>Concepto ilustrativo · alcance por definir</small></div>}>
-          <div className="tag">01 / Tecnología para crecer</div>
-          <h2>Una visión, <em>muchas posibilidades.</em></h2>
-          <p>Exploramos soluciones que complementen los equipos y sistemas existentes, desde operaciones hasta información para tomar decisiones.</p>
-          <details><summary>Cómo empezar</summary>Escuchar a los equipos, comprender las herramientas actuales y acordar una primera iniciativa de alcance y resultados definidos.</details>
-          <a href="#reunion" className="btn">Conversemos ↗</a>
+        <Chapter id="cruzair" demoId="explorar" demo={<Explorer />}>
+          <div className="tag">01 / Alianza tecnológica</div>
+          <h2>
+            La tecnología detrás de <em>cada operación.</em>
+          </h2>
+          <p>
+            Una guía de carga, una orden de taller y un lote de biomasa tienen
+            algo en común. Cada entrega depende de que la información llegue a
+            tiempo.
+          </p>
+          <p>
+            Desde Universo proponemos conectar los sistemas que sus equipos ya
+            utilizan y acompañar su crecimiento.
+          </p>
+          <Reference href="https://www.navitaire.com/news-norse-selects-navitaire.aspx">
+            En 2022, Norse Atlantic eligió New Skies para sus reservas.
+          </Reference>
         </Chapter>
-        <Network reduced={reduced} />
-        <Chapter id="logistica" demo={<Cargo />}>
+        <Network reduced={reduced} onPilot={() => setPilot("neosur")} />
+        <Chapter id="logistica" demo={<Cargo mode={mode} setMode={setMode} />}>
           <div className="tag">03 / Logística · Carga general B2B</div>
           <h2>
             Una guía para seguir <em>cada envío.</em>
@@ -230,14 +256,30 @@ function App() {
             eventos con hora y responsable y la rapidez para detectar
             incidentes.
           </details>
-          <a className="link" href="#reunion">
+          <Reference href="https://aircargoweek.com/avianca-cargo-and-gollog-expand-ibs-software-agreement-in-digital-drive/">
+            Avianca Cargo renovó su acuerdo para gestionar operaciones de carga
+            con iCargo.
+          </Reference>
+          <a
+            className="link"
+            href="#reunion"
+            onClick={() => setPilot("logistica")}
+          >
             Revisar el corredor ↗
           </a>
         </Chapter>
-        <Chapter id="agroenergia" demo={<Batches />}>
-          <div className="tag">04 / Agroenergía</div>
+        <Maintenance
+          received={received}
+          setReceived={setReceived}
+          onPilot={() => setPilot("mantenimiento")}
+        />
+        <Chapter
+          id="agroenergia"
+          demo={<Batches i={batch} setBatch={setBatch} />}
+        >
+          <div className="tag">05 / Agroenergía</div>
           <h2>
-            ¿Cuánto cuesta entregar <em>una tonelada?</em>
+            Del origen <em>a la entrega.</em>
           </h2>
           <p>
             El costo de la biomasa cambia con la distancia y la temporada.
@@ -250,23 +292,33 @@ function App() {
             combustibles, la elegibilidad CORSIA y las reducciones de emisiones
             requieren verificaciones independientes.
           </details>
-          <a className="link" href="#reunion">
+          <Reference href="https://www.solinftec.com/pt-br/cana-de-acucar-latam/">
+            En el sector cañero, Solinftec ofrece herramientas de trazabilidad y
+            logística de cosecha.
+          </Reference>
+          <a
+            className="link"
+            href="#reunion"
+            onClick={() => setPilot("agroenergia")}
+          >
             Evaluar la trazabilidad ↗
           </a>
         </Chapter>
-        <Chapter id="reunion" demo={<div className="panel"><h3>Una primera iniciativa</h3><p>Conocer prioridades, acordar un alcance y medir resultados juntos.</p></div>}>
-          <div className="tag">Próximo paso / colaboración</div>
-          <h2>Empecemos por <em>una prioridad.</em></h2>
-          <p>Una etapa inicial remunerada de descubrimiento o un piloto acotado puede ayudarnos a validar una oportunidad junto a sus equipos.</p>
-          <details><summary>De la conversación a la acción</summary>Definiremos juntos el problema, el alcance, los responsables y cómo evaluar el resultado.</details>
-        </Chapter>
+        <Intelligence
+          received={received}
+          mode={mode}
+          batch={batch}
+          onPilot={() => setPilot("inteligencia")}
+        />
+        <Pilot selected={pilot} onSelect={setPilot} />
       </main>
       <footer>
-        Soluciones Informáticas Universo · Ingeniería de software &nbsp; / &nbsp; Santa Cruz, Bolivia{" "}
-        <a href="#inicio">Volver arriba ↑</a>
+        Soluciones Informáticas Universo · Ingeniería de software &nbsp; /
+        &nbsp; Santa Cruz, Bolivia <a href="#inicio">Volver arriba ↑</a>
+        <div className="final-flight" aria-hidden="true" />
       </footer>
     </>
   );
 }
-track("page_view");
+
 createRoot(document.getElementById("root")).render(<App />);

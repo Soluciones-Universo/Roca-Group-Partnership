@@ -18,14 +18,13 @@ export function createChoreography(chapters) {
       last: section.id === "reunion" && node.dataset.beat === "demo",
     }));
   });
-  let horizon, view, previous;
+  let view, previous;
   const write = (el, key, value) => {
     if (el.style.getPropertyValue(key) !== value)
       el.style.setProperty(key, value);
   };
-  function measure(height, stage) {
-    horizon = stage;
-    view = height - stage;
+  function measure(height) {
+    view = height;
     previous = null;
     for (const track of tracks) {
       const { layer, type, node } = track;
@@ -41,7 +40,7 @@ export function createChoreography(chapters) {
               view * (type === "demo" ? 0.3 : 0.21),
             );
       track.hold = Math.round(hold);
-      track.pin = Math.round(horizon + Math.max(0, room / 2));
+      track.pin = Math.round(Math.max(0, room / 2));
       if (type !== "milestone") {
         write(node, "--rest", track.hold + "px");
         write(node, "--pin", track.pin + "px");
@@ -59,10 +58,7 @@ export function createChoreography(chapters) {
       .filter(
         (track) => track.type !== "milestone" && section.contains(track.node),
       )
-      .map(
-        ({ start, height, hold }) =>
-          start + (height + hold - view) / 2 - horizon,
-      );
+      .map(({ start, height, hold }) => start + (height + hold - view) / 2);
   }
   function render(scroll, bank) {
     if (scroll === previous) return;
@@ -71,7 +67,7 @@ export function createChoreography(chapters) {
       const { node, globe, hold, height, pin, type, start, last } = track;
       const top = start - scroll;
       const drift = clamp((pin - top) / Math.max(1, hold)) * hold;
-      const y = (top + drift - horizon) / view;
+      const y = (top + drift) / view;
       const bottom = y + height / view;
       const demo = type === "demo";
       // Entry begins as the wing clears the reading column. The last part
