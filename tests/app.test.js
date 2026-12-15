@@ -234,7 +234,13 @@ try {
       return index % 2 ? x > innerWidth * 0.7 : x < innerWidth * 0.3;
     }, i);
     const box = await section.boundingBox();
-    assert.ok(i % 2 ? box.x + box.width < 683 : box.x > 683);
+    assert.ok(Math.abs(box.x + box.width / 2 - 683) < 1);
+    const airport = ["VVI", "GRU", "VVI", "ASU", "VVI", "EZE", "VVI", "GRU"][i];
+    await p.waitForFunction(
+      (code) =>
+        document.querySelector(".map-pin text")?.textContent.startsWith(code),
+      airport,
+    );
     assert.ok(
       await activeModel.evaluate(
         (el) =>

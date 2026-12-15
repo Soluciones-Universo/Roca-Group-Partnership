@@ -87,6 +87,8 @@ export function fly(host, art) {
   renderer.toneMappingExposure = 0.91;
   renderer.autoClear = false;
   const wakeTrail = traceRoute(host);
+  let flightMap,
+    mapLoading = false;
   host.append(canvas);
   const hero = document.getElementById("inicio");
   const finale = document.querySelector(".final-flight");
@@ -179,6 +181,14 @@ export function fly(host, art) {
     );
     renderer.setSize(w, h, false);
     measure();
+    if (w > 820 && !mapLoading) {
+      mapLoading = true;
+      import("./flightMap")
+        .then(({ createFlightMap }) => {
+          if (!stopped) flightMap = createFlightMap(host);
+        })
+        .catch((error) => console.warn("Flight map unavailable", error));
+    }
   }
   function move(e) {
     if (e.pointerType === "touch") return;
@@ -248,8 +258,12 @@ export function fly(host, art) {
       );
     } else {
       choreography.render(scroll, bank);
-      cx = w * (0.5 + mark.side * 0.243 * intro);
-      cy = 0.337 * heroHeight * (1 - intro) + h * mark.vertical * intro;
+      cx = w * (0.5 + mark.side * 0.355 * intro);
+      cy =
+        0.337 * heroHeight * (1 - intro) +
+        h * (mark.vertical - 0.05 * (1 - mark.bridge)) * intro;
+      const passed = boundaries.filter((y) => y < scrollY + h * 0.1).length;
+      flightMap?.draw(w, h, cx, cy, mark, intro, progress, passed);
     }
     const skyShift = 0.5 + 0.5 * Math.sin(az - 1.9);
     host.style.setProperty("--cx", cx + "px");
@@ -286,17 +300,18 @@ export function fly(host, art) {
     }
     const span = mobile
       ? Math.min(w * 0.93, 590) * (1 - intro) + size * intro
-      : w * Math.min(width, 0.425 + 0.19 * mark.bridge + 0.26 * (1 - intro));
+      : w * Math.min(width, 0.247 + 0.26 * mark.bridge + 0.443 * (1 - intro));
     const maxWidth = Math.min(
       span,
       2 * Math.min(cx, w - cx) - w * (mobile ? 0.094 : 0.04),
     );
     let maxHeight = mobile
       ? heroHeight * 0.228 * (1 - intro) + size * intro
-      : heroHeight * 0.32 * (1 - intro) + h * 0.68 * intro;
+      : heroHeight * 0.32 * (1 - intro) +
+        h * (0.36 + 0.18 * mark.bridge) * intro;
     if (!mobile && mark.crossing !== -1) {
       const seam = boundaries[mark.crossing] - scrollY;
-      const reach = Math.abs(mark.side) * 0.243;
+      const reach = Math.abs(mark.side) * 0.355 - 0.21;
       // As soon as a wing approaches the other column, fit the silhouette
       // inside the shared vertical padding. Ease in while still on our side.
       const contact = ease(clamp((maxWidth / (2 * w) - reach + 0.02) / 0.038));
@@ -345,6 +360,7 @@ export function fly(host, art) {
     host.removeAttribute("style");
     host.classList.remove("ready");
     host.classList.add("static");
+    flightMap?.dispose();
     wakeTrail.dispose();
     canvas.remove();
     plane.traverse((obj) => {
