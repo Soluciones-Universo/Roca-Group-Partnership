@@ -1,0 +1,19 @@
+.portraits > div:not(.shadows) {
+  flex: 1;
+  min-width: 0;
+}
+.silhouette,
+.portraits img {
+  width: 100%;
+  aspect-ratio: 4/5;
+  object-fit: cover;
+  display: block;
+  margin-bottom: 10px;
+  border-radius: 50% 50% 8px 8px;
+}
+.silhouette {
+  background: linear-gradient(130deg, #646875, #191a22 80%);
+  mask:
+    radial-gradient(ellipse 24% 25% at 50% 31%, black 97%, transparent),
+    radial-gradient(ellipse 55% 48% at 50% 100%, black 98%, transparent);
+}

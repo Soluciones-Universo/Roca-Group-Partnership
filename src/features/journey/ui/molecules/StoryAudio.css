@@ -1,0 +1,21 @@
+.story-play {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #fff;
+  transition:
+    transform 0.2s,
+    filter 0.2s;
+}
+.story-play:hover {
+  transform: scale(1.08);
+  filter: brightness(1.15);
+}
+.story-play--cruzair {
+  background: #a91327;
+}
+.story-play--neosur {
+  background: #8a7043;
+}

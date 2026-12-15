@@ -1,0 +1,25 @@
+.progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 2px;
+  background: #efd49b;
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+  z-index: 20;
+}
+.to-top {
+  position: fixed;
+  right: 18px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #171922ed;
+  border: 1px solid #ffffff38;
+  padding: 12px 17px;
+  border-radius: 30px;
+  font-size: 13px;
+  box-shadow: 0 5px 24px #0003;
+}

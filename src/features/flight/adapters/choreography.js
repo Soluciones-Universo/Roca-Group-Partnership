@@ -1,0 +1,99 @@
+import { clamp, ease } from "../domain/shots";
+
+// The camera and the page use the same reversible playhead. Use the
+// untranslated tracks as measurement references, never the animated layers.
+export function createChoreography(chapters) {
+  const tracks = chapters.slice(1).flatMap((section) => {
+    const history = section.id === "historia";
+    const nodes = section.querySelectorAll(
+      history
+        ? ":scope > .tag, :scope > h2, .story article, .note"
+        : ":scope > .beat",
+    );
+    return Array.from(nodes, (node) => ({
+      node,
+      layer: history ? node : node.firstElementChild,
+      type: node.dataset.beat || "milestone",
+      globe: node.querySelector("#globe"),
+      last: section.id === "reunion" && node.dataset.beat === "demo",
+    }));
+  });
+  let view, previous;
+  const write = (el, key, value) => {
+    if (el.style.getPropertyValue(key) !== value)
+      el.style.setProperty(key, value);
+  };
+  function measure(height) {
+    view = height;
+    previous = null;
+    for (const track of tracks) {
+      const { layer, type, node } = track;
+      track.height = layer.offsetHeight;
+      const room = view - track.height;
+      // Release oversized forms to normal scrolling. Shorter scenes hold at
+      // eye level for part of the turn, while the orbit continues.
+      const hold =
+        type === "milestone"
+          ? 0
+          : Math.min(
+              Math.max(0, room * 0.86),
+              view * (type === "demo" ? 0.3 : 0.21),
+            );
+      track.hold = Math.round(hold);
+      track.pin = Math.round(Math.max(0, room / 2));
+      if (type !== "milestone") {
+        write(node, "--rest", track.hold + "px");
+        write(node, "--pin", track.pin + "px");
+      }
+    }
+    for (const track of tracks) {
+      let y = 0;
+      for (let el = track.node; el; el = el.offsetParent) y += el.offsetTop;
+      track.start = y;
+      track.value = null;
+    }
+  }
+  function render(scroll) {
+    if (scroll === previous) return;
+    previous = scroll;
+    for (const track of tracks) {
+      const { node, globe, hold, height, pin, type, start, last } = track;
+      const top = start - scroll;
+      const drift = clamp((pin - top) / Math.max(1, hold)) * hold;
+      const y = (top + drift) / view;
+      const bottom = y + height / view;
+      const demo = type === "demo";
+      // Entry begins as the wing clears the reading column. The last part
+      // of each turn draws the old scene back into the distance.
+      const arrive = ease(clamp((0.99 - y) / (demo ? 0.59 : 0.5)));
+      const leave = last
+        ? 0
+        : ease(
+            clamp(
+              type === "copy" ? (0.64 - bottom) / 0.56 : (0.36 - bottom) / 0.34,
+            ),
+          );
+      const state =
+        arrive === 0
+          ? "before"
+          : leave === 1
+            ? "after"
+            : arrive === 1 && leave === 0
+              ? "settled"
+              : null;
+      if (state && track.value === state) continue;
+      track.value = state;
+      write(node, "--arrival", arrive.toFixed(4));
+      write(node, "--departure", leave.toFixed(4));
+      if (globe) globe.style.setProperty("--orbit-reveal", arrive.toFixed(4));
+    }
+  }
+  function dispose() {
+    for (const { node, globe } of tracks) {
+      for (const key of ["--arrival", "--departure", "--rest", "--pin"])
+        node.style.removeProperty(key);
+      globe?.style.removeProperty("--orbit-reveal");
+    }
+  }
+  return { measure, render, dispose };
+}

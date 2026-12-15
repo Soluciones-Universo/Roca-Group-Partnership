@@ -1,0 +1,109 @@
+.tag {
+  display: flex;
+  align-items: center;
+  font: 450 12px/1.5 "Jost Variable";
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  gap: 14px;
+  color: #d6c9b0;
+}
+section:not(#inicio) {
+  width: min(41vw, 670px);
+  margin-left: 52vw;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 38px;
+  padding: 13svh 0;
+}
+.tag:before {
+  content: "";
+  height: 1px;
+  width: 33px;
+  background: currentColor;
+}
+section:not(#inicio) :where(.copy) > p {
+  font-size: clamp(17px, 1.25vw, 23px);
+  color: #cfced2;
+}
+.copy > :last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 820px) {
+  section:not(#inicio) {
+    width: min(calc(100% - 2 * var(--pad)), 580px);
+    margin-inline: auto;
+    gap: 28px;
+    min-height: auto;
+    padding: clamp(36px, 6svh, 68px) 0;
+  }
+  .tag {
+    letter-spacing: 0.12em;
+    gap: 10px;
+    text-wrap: balance;
+  }
+  .tag:before {
+    width: 24px;
+    flex: none;
+  }
+}
+
+/* The static experience keeps the editorial order, without the extra holds. */
+.beat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.beat > * {
+  flex-shrink: 0;
+}
+
+.copy p + p {
+  margin-top: 1em;
+}
+
+/* Both pages occupy one grid cell. Switching views keeps the flight at the same altitude. */
+main section.split:not(#inicio),
+.aircraft:not(.static) + main section.split:not(#inicio) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 24px;
+}
+.chapter-switch {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  border-radius: 40px;
+  background: #14151df2;
+  padding: 4px;
+  border: 1px solid #ffffff38;
+  position: relative;
+  z-index: 2;
+}
+.chapter-switch button {
+  padding: 10px clamp(10px, 1.5vw, 22px);
+  font-size: clamp(13px, 1.1vw, 16px);
+  border-radius: 32px;
+  min-height: 44px;
+}
+.chapter-switch [aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--dark);
+}
+.split .beat {
+  grid-area: 2/1;
+  transition:
+    translate 0.42s ease,
+    opacity 0.32s ease;
+}
+.split .beat[inert] {
+  opacity: 0;
+  pointer-events: none;
+  translate: -105% 0;
+}
+.split .beat[data-beat="demo"][inert] {
+  translate: 105% 0;
+}

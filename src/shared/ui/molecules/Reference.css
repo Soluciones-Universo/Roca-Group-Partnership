@@ -1,0 +1,12 @@
+.reference small {
+  display: block;
+  font-size: 14px;
+  letter-spacing: 0.025em;
+}
+.reference a {
+  text-decoration: underline;
+}
+.reference small {
+  margin-top: 10px;
+  color: #d6c9b0;
+}

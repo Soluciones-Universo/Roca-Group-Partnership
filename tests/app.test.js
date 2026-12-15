@@ -1,5 +1,5 @@
-import { routeAt } from "../src/graphics/route.js";
-import { flightPosition, trackAt } from "../src/graphics/navigation.js";
+import { routeAt } from "../src/features/flight/domain/route.js";
+import { flightPosition, trackAt } from "../src/features/flight/domain/navigation.js";
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";

@@ -1,0 +1,47 @@
+.info-open:hover {
+  color: #aa193d;
+}
+.info-open {
+  margin-top: 14px;
+  min-height: 44px;
+  font-weight: 650;
+  text-align: left;
+}
+.info {
+  background: #f4f2ed;
+  color: var(--dark);
+  margin: auto 0 auto auto;
+  max-width: 100%;
+  width: min(490px, 95vw);
+  border: 0;
+  border-radius: 22px 0 0 22px;
+  padding: 0;
+}
+.info[open] {
+  animation: enter 0.32s ease-out;
+}
+.info article {
+  padding: clamp(24px, 4vw, 52px);
+}
+.info h3 {
+  margin: 22px 0;
+}
+.info a,
+.info small {
+  display: block;
+  margin-top: 14px;
+}
+.info a {
+  text-decoration: underline;
+}
+.info::backdrop {
+  background: #080a1199;
+}
+@keyframes enter {
+  from {
+    transform: translateX(100%);
+  }
+}
+html:has(.info[open]) {
+  overflow: hidden;
+}

@@ -1,0 +1,41 @@
+main,
+footer {
+  position: relative;
+}
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: #b8b7bb;
+  letter-spacing: 0.03em;
+  font-size: 13px;
+  padding: 38px var(--pad);
+}
+.final-flight {
+  display: none;
+}
+@media (max-width: 820px) {
+  footer {
+    flex-flow: column nowrap;
+    text-align: center;
+    text-wrap: balance;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  footer a {
+    color: var(--paper);
+    font-size: 15px;
+  }
+  .final-flight {
+    display: block;
+    width: 100vw;
+    height: clamp(200px, 34svh, 360px);
+  }
+}
+section[tabindex="-1"]:focus {
+  outline: none;
+}
+main {
+  overflow-x: clip;
+}
