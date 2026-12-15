@@ -43,6 +43,17 @@ try {
   const check = async (s, t) =>
     assert.ok((await p.locator(s).innerText()).includes(t), t);
   await click(".play");
+  await click("#ticket label:nth-of-type(3)");
+  await check("#review", "530");
+  await click("#ticket label:nth-of-type(3)");
+  await check("#review", "435");
+  await click("#review");
+  await click("#confirm");
+  await check("#error", "Revise");
+  await click("#accept");
+  await click("#confirm");
+  await check("#ticket", "completa");
+  await click("#again");
   await click("#markets button:last-child");
   await check("#scenario", "120 min");
   await p.waitForSelector("#globe canvas");
@@ -54,7 +65,7 @@ try {
   await click("#batches button:nth-child(2)");
   await check("#batch", "pendiente");
   await click("#agroenergia .link");
-  await check("#reunion", "Una primera iniciativa");
+  await check("#reunion", "Agenda próximamente disponible");
   assert.equal(await p.locator("#meeting").count(), 0);
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await p.setViewportSize({ width: 1366, height: 768 });
@@ -225,6 +236,15 @@ try {
   await p
     .locator("#cruzair")
     .evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+  await click("#ticket label:nth-of-type(3)");
+  await p.evaluate(() =>
+    scrollTo({
+      top: document.getElementById("neosur").offsetTop,
+      behavior: "instant",
+    }),
+  );
+  await check("#review", "530");
+
   await p.waitForSelector("#globe canvas");
   await p.locator("#globe canvas").hover();
   await click("#markets button:last-child");

@@ -2,7 +2,7 @@ import Lenis from "lenis";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
 import { ArrowUpRight, Play, Menu, ArrowDown } from "lucide-react";
-import { Cargo, Batches, Network, track } from "./components/Demos";
+import { Passenger, Cargo, Batches, Network, track } from "./components/Demos";
 import Chapter from "./components/Chapter";
 import Aircraft from "./components/Aircraft";
 
@@ -62,7 +62,7 @@ function Hero() {
             <path d="M0 32 30 3h13L14 32zM20 32l12-12 8 12z" />
             <path fill="#c0bbae" d="m35 17 8-8 7 23z" />
           </svg>
-          Universo
+          Altura
         </a>
         <nav
           id="nav"
@@ -75,7 +75,7 @@ function Hero() {
           <a href="#agroenergia">Agroenergía</a>
         </nav>
         <a href="#reunion" className="outline">
-          Próximo paso <ArrowUpRight />
+          Agendar reunión <ArrowUpRight />
         </a>
         <button
           id="menu"
@@ -92,11 +92,11 @@ function Hero() {
           De Bolivia <span>al mundo.</span>
         </h1>
         <p>
-          Tecnología que acompaña una visión de largo plazo.
+          Todo empieza con una ruta. <span>De Santa Cruz a La Paz.</span>
         </p>
         <div className="actions">
           <a className="btn" href="#reunion">
-            Conversemos <ArrowUpRight />
+            Agendar 30 minutos <ArrowUpRight />
           </a>
           <a className="play" href="#cruzair">
             <span>
@@ -206,12 +206,24 @@ function App() {
             Los proyectos y las rutas anunciadas están sujetos a cambios.
           </p>
         </section>
-        <Chapter id="cruzair" demo={<div className="phone panel"><h3>Una alianza que suma</h3><p>Conectar procesos, información y equipos alrededor de una prioridad concreta.</p><small>Concepto ilustrativo · alcance por definir</small></div>}>
-          <div className="tag">01 / Tecnología para crecer</div>
-          <h2>Una visión, <em>muchas posibilidades.</em></h2>
-          <p>Exploramos soluciones que complementen los equipos y sistemas existentes, desde operaciones hasta información para tomar decisiones.</p>
-          <details><summary>Cómo empezar</summary>Escuchar a los equipos, comprender las herramientas actuales y acordar una primera iniciativa de alcance y resultados definidos.</details>
-          <a href="#reunion" className="btn">Conversemos ↗</a>
+        <Chapter id="cruzair" demo={<Passenger />}>
+          <div className="tag">01 / Cruzair · Aviación nacional</div>
+          <h2>
+            De ORIGEN <em>al primer pasaje.</em>
+          </h2>
+          <p>
+            Elija un horario, agregue equipaje o un asiento de ventana y vea
+            cómo cambia el total.
+          </p>
+          <details>
+            <summary>¿Qué mediremos en el piloto?</summary>Cuántas personas
+            completan la compra, cuánto tardan, si identifican el total y en qué
+            paso abandonan. Compararemos los resultados con una línea base
+            acordada y observaremos qué extras eligen.
+          </details>
+          <a href="#reunion" className="btn">
+            Agendar 30 minutos ↗
+          </a>
         </Chapter>
         <Network reduced={reduced} />
         <Chapter id="logistica" demo={<Cargo />}>
@@ -254,15 +266,27 @@ function App() {
             Evaluar la trazabilidad ↗
           </a>
         </Chapter>
-        <Chapter id="reunion" demo={<div className="panel"><h3>Una primera iniciativa</h3><p>Conocer prioridades, acordar un alcance y medir resultados juntos.</p></div>}>
-          <div className="tag">Próximo paso / colaboración</div>
-          <h2>Empecemos por <em>una prioridad.</em></h2>
-          <p>Una etapa inicial remunerada de descubrimiento o un piloto acotado puede ayudarnos a validar una oportunidad junto a sus equipos.</p>
-          <details><summary>De la conversación a la acción</summary>Definiremos juntos el problema, el alcance, los responsables y cómo evaluar el resultado.</details>
+        <Chapter id="reunion" demo={<div className="panel"><h3>Conversemos sobre la primera ruta</h3><p>Agenda próximamente disponible.</p></div>}>
+          <div className="tag">Piloto Cruzair · 30 minutos</div>
+          <h2>
+            Volvamos a <em>la primera ruta.</em>
+          </h2>
+          <p>
+            ¿En qué momento duda un pasajero antes de confirmar? En 30 minutos
+            podemos elegir un paso para probar y acordar con los equipos
+            comercial y técnico quién evaluará el resultado.
+          </p>
+          <details>
+            <summary>Una ruta, un flujo y dos extras</summary>Entregaremos un
+            prototipo navegable con datos ficticios y un informe de pruebas
+            móviles. Definiremos muestra, línea base, métricas y criterios de
+            avance. Integrar reservas y pagos QR o con tarjeta dependerá del
+            proveedor, la conciliación y el acceso autorizado a datos.
+          </details>
         </Chapter>
       </main>
       <footer>
-        Soluciones Informáticas Universo · Ingeniería de software &nbsp; / &nbsp; Santa Cruz, Bolivia{" "}
+        Altura · Ingeniería de software &nbsp; / &nbsp; Santa Cruz, Bolivia{" "}
         <a href="#inicio">Volver arriba ↑</a>
       </footer>
     </>
