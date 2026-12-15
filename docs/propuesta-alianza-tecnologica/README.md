@@ -21,4 +21,4 @@ La portada usa imágenes de `public/` en la raíz del proyecto; mantenga esa est
 
 En la ventana de impresión, seleccione tamaño **Letter**, active los gráficos de fondo y desactive encabezados y pies de página. Para crear el archivo PDF, seleccione **Guardar como PDF** como destino.
 
-El PDF es una copia estática: vuelva a guardarlo con el mismo nombre después de modificar el HTML o los estilos.
+El PDF es una copia estática: vuelva a guardarlo con el mismo nombre después de modificar el HTML o los estilos. Para actualizar la descarga del sitio, copie el PDF actualizado a `public/sumario.pdf` en la raíz del proyecto y reconstruya el sitio.

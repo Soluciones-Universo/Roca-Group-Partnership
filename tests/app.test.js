@@ -19,6 +19,17 @@ try {
   for (const port of [5178, 5179]) {
     const url = "http://127.0.0.1:" + port;
     assert.equal((await fetch(url)).status, 200);
+    const pdf = await fetch(url + "/sumario.pdf");
+    assert.equal(pdf.status, 200);
+    assert.match(pdf.headers.get("content-type"), /^application\/pdf\b/);
+    assert.ok(
+      Buffer.from(await pdf.arrayBuffer()).equals(
+        readFileSync(
+          "docs/propuesta-alianza-tecnologica/propuesta-alianza-tecnologica.pdf",
+        ),
+      ),
+      "The downloadable PDF must match the proposal",
+    );
     for (const path of [
       "/docs/04-approach.md",
       "/research/comparable-systems.md",
@@ -147,6 +158,10 @@ try {
   assert.equal(await p.locator(".shadows span").count(), 9);
   assert.equal(await p.locator("#reunion select").count(), 0);
   await check(".summary-download", "Descargar sumario en PDF");
+  assert.equal(
+    await p.locator("a.summary-download[download]").getAttribute("href"),
+    "/sumario.pdf",
+  );
   await p.evaluate(() => scrollBy(0, -150));
   await p.waitForSelector(".to-top");
   await click(".to-top");

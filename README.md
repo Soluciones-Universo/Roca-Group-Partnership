@@ -42,6 +42,6 @@ The landing page source lives at the repository root. With Node 24, run `npm ci`
 
 ### Team portraits and proposal
 
-Add the three formal portraits as `public/equipo/alejandro.webp`, `public/equipo/carlos.webp` and `public/equipo/fernando.webp`. Use a centered 4:5 crop. Each missing portrait falls back to a silhouette. Place the finished proposal summary at `public/sumario.pdf` to enable the single download. Restart Vite or rebuild after adding the files.
+Add the three formal portraits as `public/equipo/alejandro.webp`, `public/equipo/carlos.webp` and `public/equipo/fernando.webp`. Use a centered 4:5 crop. Each missing portrait falls back to a silhouette. The website downloads `public/sumario.pdf`, a copy of the proposal PDF in `docs/propuesta-alianza-tecnologica/`. Replace that copy whenever the proposal PDF changes, then rebuild the site.
 
 The livery uses the [Cruzair wordmark](https://flycruzair.com/assets/cruzair-logo-520-Ck6CtySB.webp) and [tail emblem](https://flycruzair.com/assets/cruzair-logo-mark-BnnhSTK6.png) from the airline's site.
