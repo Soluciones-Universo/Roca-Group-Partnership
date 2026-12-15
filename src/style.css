@@ -907,12 +907,7 @@ section[tabindex="-1"]:focus {
   width: 100%;
   height: 100%;
   opacity: 0;
-  mask-image: linear-gradient(
-    90deg,
-    black 21%,
-    rgb(0 0 0 / var(--ink, 0.12)) 33% 67%,
-    black 79%
-  );
+  mask-image: linear-gradient(90deg, black 22%, #0005 32% 68%, black 78%);
 }
 .flight-map path {
   fill: none;
@@ -921,9 +916,6 @@ section[tabindex="-1"]:focus {
 .flight-map .country {
   fill: #8ba9c629;
   stroke: #bcd8ed61;
-}
-.graticule {
-  stroke: #bbcddf24;
 }
 .connection {
   stroke: #eccb935c;
@@ -934,8 +926,8 @@ section[tabindex="-1"]:focus {
   stroke-width: 1.65;
   stroke-dasharray: none;
 }
-.map-pin text {
-  text-anchor: middle;
+.map-pin text,
+.route-info text {
   font:
     600 15px "Manrope Variable",
     sans-serif;
@@ -944,7 +936,19 @@ section[tabindex="-1"]:focus {
   stroke: #191d27;
   stroke-width: 3px;
 }
-.map-pin .map-caption {
+.map-pin text {
+  font-size: clamp(10px, 0.86vw, 13px);
+  letter-spacing: 0.06em;
+}
+.route-info {
+  text-anchor: middle;
+}
+.route-info .route-codes {
+  font:
+    350 42px "Jost Variable",
+    sans-serif;
+}
+.route-info .map-caption {
   font-size: 10px;
   letter-spacing: 0.15em;
   fill: #dfcba6;
@@ -1030,7 +1034,6 @@ section[tabindex="-1"]:focus {
         var(--side) * (var(--remainder) + var(--out)) * var(--reach) * 0.6
       )
       calc((var(--remainder) - var(--out)) * var(--lift));
-    rotate: var(--roll, 0deg);
     transform-origin: 50% 100%;
   }
   .aircraft.ready + main :is(.copy, #historia) .tag {
@@ -1103,8 +1106,7 @@ section[tabindex="-1"]:focus {
         calc(-240px * (var(--in) + var(--out)))
       )
       rotateY(calc(var(--side) * var(--drift) * var(--yaw, -20deg)))
-      rotateX(calc(var(--drift) * var(--pitch, 10deg)))
-      rotateZ(var(--roll, 0deg));
+      rotateX(calc(var(--drift) * var(--pitch, 10deg)));
   }
   .aircraft.ready + main .beat[data-beat="demo"] figure {
     transform-origin: 50% 50%;
@@ -1156,7 +1158,6 @@ section[tabindex="-1"]:focus {
   .aircraft.ready + main :is(.beat, #historia article):has(:focus-visible) {
     --arrival: 1 !important;
     --departure: 0 !important;
-    --roll: 0deg !important;
   }
 }
 

@@ -2,7 +2,8 @@ import { createChoreography } from "./choreography";
 import { routeAt, traceRoute } from "./route";
 import * as T from "three";
 import { buildJet } from "./jet";
-import { crossingAt, chapterAt, shotAt, clamp, ease } from "./shots";
+import { flightPosition, trackAt } from "./navigation";
+import { openingShot, clamp, ease } from "./shots";
 
 // A high dynamic range sky with a warm western horizon and a darker ground
 // hemisphere. The convolution is generated once and shared by the whole jet.
@@ -121,8 +122,6 @@ export function fly(host, art) {
   const temp = new T.Vector3();
   let w,
     h,
-    anchors,
-    steps,
     boundaries,
     heroHeight,
     endScroll,
@@ -152,23 +151,7 @@ export function fly(host, art) {
       return;
     }
     choreography.measure(h);
-    const focus = h * 0.5;
     boundaries = chapters.slice(2).map((el) => el.offsetTop);
-    // Align the orbit to the point where each layer is fully open, even
-    // when a disclosure opens or a demo changes height.
-    anchors = [0, heroHeight * 0.38];
-    steps = [0, 0.5];
-    for (const [i, el] of chapters.entries()) {
-      if (!i) continue;
-      if (i === 1) {
-        anchors.push(el.offsetTop + el.offsetHeight * 0.5 - focus);
-        steps.push(1);
-      } else {
-        const [copy, demo] = choreography.landmarks(el);
-        anchors.push(el.offsetTop - focus, copy, demo);
-        steps.push(i - 0.5, i - 0.155, i + 0.16);
-      }
-    }
     wake();
   }
   function layout() {
@@ -221,7 +204,7 @@ export function fly(host, art) {
     py += (my - py) * 0.1;
     const time = ms / 1000;
     const mobile = w <= 820;
-    const progress = mobile ? 0 : chapterAt(scroll, anchors, steps);
+
     // From the river dolphin to the macaw as the route network takes flight.
     plane.userData.setLivery(
       ease(clamp((scroll + h * 0.95 - networkStart) / (h * 0.9))),
@@ -234,8 +217,8 @@ export function fly(host, art) {
       ease(clamp(scroll / (heroHeight * (mobile ? 0.46 : 0.68)))) *
       (1 - ease(finish));
     const reveal = 1 - ease(clamp(scroll / (heroHeight * 0.245)));
-    let { az, el, dist, bank, width } = shotAt(progress);
-    const mark = mobile ? null : crossingAt(scrollY, boundaries, h, false);
+    let { az, el, dist, bank, width } = openingShot;
+    let mapSpan = 0;
     const size = Math.min(w * 0.32, h * 0.2, 182);
     let cx, cy;
     if (mobile) {
@@ -257,14 +240,32 @@ export function fly(host, art) {
             (1 - ease(clamp((finish - 0.65) / 0.35))),
       );
     } else {
-      choreography.render(scroll, bank);
-      cx = w * (0.5 + mark.side * 0.355 * intro);
-      cy =
-        0.337 * heroHeight * (1 - intro) +
-        h * (mark.vertical - 0.05 * (1 - mark.bridge)) * intro;
-      const passed = boundaries.filter((y) => y < scrollY + h * 0.1).length;
-      flightMap?.draw(w, h, cx, cy, mark, intro, progress, passed);
+      const track = trackAt(flightPosition(scroll, boundaries, h), w, h);
+      mapSpan = track.span;
+      choreography.render(scroll);
+      cx = w * 0.5 * (1 - intro) + track.x * intro;
+      cy = 0.337 * heroHeight * (1 - intro) + track.y * intro;
+      // Keep the fuselage broadside between turns. Compensate for the
+      // projected nose angle so its bearing still follows the chart.
+      const turn = ease(clamp(Math.min(track.t, 1 - track.t) / 0.16));
+      const southNorth = Math.abs(Math.sin(track.heading));
+      const overhead = ease(clamp((southNorth - 0.74) / 0.26));
+      const elevation = 0.85 - 0.64 * turn * (1 - overhead);
+      const side = track.from === "VVI" ? 0 : Math.PI;
+      const approach = track.t < 0.5 ? -Math.PI / 2 : Math.PI / 2;
+      const view =
+        side + approach * (1 - turn) + 0.24 * Math.sin(track.heading) * turn;
+      const projected = Math.atan2(
+        Math.sin(view) * Math.sin(elevation),
+        Math.cos(view),
+      );
+      const roll = projected - track.heading;
+      az += (view + Math.PI * 2 - az) * intro;
+      el += (elevation - el) * intro;
+      bank += (Math.atan2(Math.sin(roll), Math.cos(roll)) - bank) * intro;
+      flightMap?.draw(w, h, track, intro);
     }
+    const drift = mobile ? 1 : 1 - intro;
     const skyShift = 0.5 + 0.5 * Math.sin(az - 1.9);
     host.style.setProperty("--cx", cx + "px");
     host.style.setProperty("--cy", cy + "px");
@@ -279,11 +280,11 @@ export function fly(host, art) {
     for (const fan of fans) fan.rotation.x = time * 6.5;
     camera.position.setFromSphericalCoords(
       dist,
-      Math.PI / 2 - el - py - 0.008 * Math.sin(time * 0.69),
-      az + px + 0.012 * Math.sin(time * 0.62),
+      Math.PI / 2 - el - drift * (py + 0.008 * Math.sin(time * 0.69)),
+      az + drift * (px + 0.012 * Math.sin(time * 0.62)),
     );
     camera.lookAt(origin);
-    camera.rotateZ(-bank - 0.007 * Math.sin(time * 0.65));
+    camera.rotateZ(-bank - drift * 0.007 * Math.sin(time * 0.65));
     camera.updateMatrixWorld();
     let left = Infinity,
       right = -Infinity,
@@ -300,24 +301,14 @@ export function fly(host, art) {
     }
     const span = mobile
       ? Math.min(w * 0.93, 590) * (1 - intro) + size * intro
-      : w * Math.min(width, 0.247 + 0.26 * mark.bridge + 0.443 * (1 - intro));
+      : w * width * (1 - intro) + mapSpan * intro;
     const maxWidth = Math.min(
       span,
       2 * Math.min(cx, w - cx) - w * (mobile ? 0.094 : 0.04),
     );
-    let maxHeight = mobile
+    const maxHeight = mobile
       ? heroHeight * 0.228 * (1 - intro) + size * intro
-      : heroHeight * 0.32 * (1 - intro) +
-        h * (0.36 + 0.18 * mark.bridge) * intro;
-    if (!mobile && mark.crossing !== -1) {
-      const seam = boundaries[mark.crossing] - scrollY;
-      const reach = Math.abs(mark.side) * 0.355 - 0.21;
-      // As soon as a wing approaches the other column, fit the silhouette
-      // inside the shared vertical padding. Ease in while still on our side.
-      const contact = ease(clamp((maxWidth / (2 * w) - reach + 0.02) / 0.038));
-      const clearance = Math.max(0.15 * h, 0.49 * h - 2 * Math.abs(seam - cy));
-      maxHeight += (Math.min(maxHeight, clearance) - maxHeight) * contact;
-    }
+      : heroHeight * 0.32 * (1 - intro) + mapSpan * intro;
     const focal = Math.min(
       maxWidth / (right - left),
       maxHeight / (top - bottom),

@@ -1,5 +1,5 @@
 import { routeAt } from "../src/graphics/route.js";
-import { crossingAt, chapterAt, shotAt } from "../src/graphics/shots.js";
+import { flightPosition, trackAt } from "../src/graphics/navigation.js";
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
@@ -152,32 +152,40 @@ try {
     await p.locator("body").innerText(),
     /Humberto|Roca|Propuesta para/i,
   );
-  for (const mobile of [true, false]) {
-    let prev;
-    for (let y = 0; y <= 5500; y++) {
-      const point = crossingAt(y, [1000, 2000, 3000, 4000, 5000], 1000, mobile);
-      assert.ok(
-        Math.abs(point.side) <= 1 && point.bridge >= 0 && point.bridge <= 1,
-      );
-      assert.ok(point.vertical > 0.28 && point.vertical < 0.72);
-      if (prev) {
-        assert.ok(Math.abs(point.side - prev.side) < 0.006);
-        assert.ok(Math.abs(point.vertical - prev.vertical) < 0.004);
+  // The forward bearing must match the path even through the turnaround.
+  for (const [w, h] of [
+    [1366, 768],
+    [900, 1100],
+    [2200, 900],
+  ]) {
+    // North is up. Check independent initial bearings from Viru Viru.
+    for (const [leg, degrees] of [
+      [0, 113],
+      [2, 146],
+      [4, 167],
+    ]) {
+      const out = trackAt(leg + 0.5, w, h);
+      const back = trackAt(leg + 1.5, w, h);
+      assert.ok(Math.abs(90 + (out.heading * 180) / Math.PI - degrees) < 1);
+      assert.ok(Math.cos(out.heading - back.heading) < -0.999);
+    }
+    const bounds = [2 * h, 4 * h, 6 * h];
+    let prev = trackAt(0, w, h);
+    for (let y = 1; y < 7 * h; y++) {
+      const track = trackAt(flightPosition(y, bounds, h), w, h);
+      // Measure motion relative to the moving map.
+      const dx = track.x - track.ox - (prev.x - prev.ox),
+        dy = track.y - track.oy - (prev.y - prev.oy);
+      assert.ok(track.x - track.span / 2 > 0.705 * w);
+      assert.ok(track.span >= Math.min(w * 0.22, h * 0.48));
+      if (Math.hypot(dx, dy) > 1e-6) {
+        const heading = Math.atan2(dy, dx);
+        assert.ok(Math.cos(heading - track.heading) > 0.999);
+        assert.ok(Math.hypot(dx, dy) < 0.005 * w);
       }
-      prev = point;
+      prev = track;
     }
   }
-  const views = Array.from({ length: 801 }, (_, i) => shotAt(i / 100));
-  for (const [i, view] of views.entries()) {
-    assert.ok(Object.values(view).every(Number.isFinite));
-    assert.ok(view.width > 0.33 && view.width < 0.71);
-    if (i) {
-      assert.ok(Math.abs(view.az - views[i - 1].az) < 0.04);
-      assert.ok(Math.abs(view.el - views[i - 1].el) < 0.04);
-      assert.ok(Math.abs(view.width - views[i - 1].width) < 0.01);
-    }
-  }
-  assert.equal(chapterAt(450, [0, 300, 600, 900]), 1.5);
 
   await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await p.waitForFunction(() => scrollY === 0);
@@ -217,28 +225,26 @@ try {
       await section.evaluate((el) =>
         scrollTo({ top: el.offsetTop - innerHeight / 2, behavior: "instant" }),
       );
-      await p.waitForFunction(() => {
-        const x = parseFloat(
-          document.querySelector(".aircraft").style.getPropertyValue("--cx"),
+      const midpoint = trackAt(i - 0.5, 1366, 768);
+      await p.waitForFunction(({ x, y }) => {
+        const style = document.querySelector(".aircraft").style;
+        return (
+          Math.hypot(
+            parseFloat(style.getPropertyValue("--cx")) - x,
+            parseFloat(style.getPropertyValue("--cy")) - y,
+          ) < 2
         );
-        return Math.abs(x - innerWidth * 0.5) < 4;
-      });
+      }, midpoint);
     }
     await section.evaluate((el) =>
       el.scrollIntoView({ block: "center", behavior: "instant" }),
     );
-    await p.waitForFunction((index) => {
-      const x = parseFloat(
-        document.querySelector(".aircraft").style.getPropertyValue("--cx"),
-      );
-      return index % 2 ? x > innerWidth * 0.7 : x < innerWidth * 0.3;
-    }, i);
     const box = await section.boundingBox();
     assert.ok(Math.abs(box.x + box.width / 2 - 683) < 1);
     const airport = ["VVI", "GRU", "VVI", "ASU", "VVI", "EZE", "VVI", "GRU"][i];
     await p.waitForFunction(
       (code) =>
-        document.querySelector(".map-pin text")?.textContent.startsWith(code),
+        document.querySelector(".map-pin.nearest text[data-code=" + code + "]"),
       airport,
     );
     assert.ok(

@@ -2,21 +2,7 @@ import atlas from "world-atlas/countries-110m.json";
 import { feature } from "topojson-client";
 import { clamp, ease } from "./shots.js";
 
-// Planned CruzAir destinations, not a timetable. https://erbol.com.bo/node/50015
-const cities = {
-  VVI: [-63.14, -17.64, "Santa Cruz"],
-  GRU: [-46.47, -23.43, "São Paulo"],
-  ASU: [-57.52, -25.24, "Asunción"],
-  EZE: [-58.54, -34.82, "Buenos Aires"],
-  LPB: [-68.19, -16.51, "La Paz"],
-  CBB: [-66.18, -17.42, "Cochabamba"],
-  IQQ: [-70.18, -20.54, "Iquique"],
-};
-const stops = ["VVI", "GRU", "VVI", "ASU", "VVI", "EZE", "VVI", "GRU"];
-const project = ([lon, lat]) => [(lon + 63.14) * 10, (-17.64 - lat) * 8];
-const points = Object.fromEntries(
-  Object.entries(cities).map(([code, coords]) => [code, project(coords)]),
-);
+import { cities, airports, project } from "./navigation.js";
 const ns = "http://www.w3.org/2000/svg";
 function element(parent, tag, attrs) {
   const node = document.createElementNS(ns, tag);
@@ -28,7 +14,8 @@ function element(parent, tag, attrs) {
 export function createFlightMap(host) {
   const svg = element(host, "svg", { class: "flight-map" });
   host.prepend(svg);
-  const ground = element(svg, "g", {});
+  const chart = element(svg, "g", { class: "chart" });
+  const ground = element(chart, "g", {});
   const countries = feature(atlas, atlas.objects.countries).features;
   for (const { geometry } of countries) {
     const polygons =
@@ -36,7 +23,7 @@ export function createFlightMap(host) {
         ? [geometry.coordinates]
         : geometry.coordinates;
     const d = polygons
-      .filter(([[[x, y]]]) => x > -100 && x < -28 && y < 27 && y > -60)
+      .filter(([[[x, y]]]) => x > -83 && x < -32 && y < 13 && y > -57)
       .flatMap((poly) =>
         poly.map(
           (ring) =>
@@ -54,74 +41,84 @@ export function createFlightMap(host) {
       .join("");
     if (d) element(ground, "path", { d, class: "country" });
   }
-  let grid = "";
-  for (let i = -600; i <= 600; i += 50)
-    grid += "M" + i + " -600v1200 M-600 " + i + "h1200 ";
-  element(ground, "path", { d: grid, class: "graticule" });
-  const routes = {};
-  for (const [code, [x, y]] of Object.entries(points)) {
+  for (const [code, [x, y]] of Object.entries(airports)) {
     if (code !== "VVI")
-      routes[code] = element(ground, "path", {
-        d: `M0 0 Q${x / 2} ${y / 2 - 42} ${x} ${y}`,
-        class: "connection",
-      });
-    element(ground, "circle", { cx: x, cy: y, r: 1.65, fill: "#e7cf9e" });
+      element(ground, "path", { class: "connection", d: `M0 0L${x} ${y}` });
   }
-  const pin = element(svg, "g", { class: "map-pin" });
-  const stem = element(pin, "line", {
-    stroke: "#f7dca680",
-    "stroke-dasharray": "2 4",
-    y2: -14,
+  const arc = element(ground, "path", { class: "connection active" });
+  const pins = Object.entries(airports).map(([code, [x, y]]) => {
+    const pin = element(chart, "g", { class: "map-pin" });
+    const leader = element(pin, "line", { stroke: "#efd5a48c" });
+    element(pin, "circle", { r: 7, stroke: "#efd5a480", fill: "#191d27" });
+    element(pin, "circle", { r: 3, fill: "#ffe2af" });
+    const title = element(pin, "text", {
+      "data-code": code,
+      y: 4,
+      "text-anchor": code === "GRU" ? "start" : "end",
+    });
+    title.textContent = code;
+    return { code, pin, leader, title, x, y };
   });
-  element(pin, "circle", { r: 12, stroke: "#efd5a480", fill: "#efd5a41a" });
-  element(pin, "circle", { r: 4, fill: "#ffe2af" });
-  const title = element(pin, "text", { y: 37 });
-  const caption = element(pin, "text", { y: 57, class: "map-caption" });
-  caption.textContent = "RUTAS PREVISTAS";
-  let previous;
-  function draw(w, h, cx, cy, mark, intro, progress, passed) {
-    const key = [
-      w,
-      h,
-      cx,
-      cy,
-      progress,
-      passed,
-      mark.crossing,
-      mark.bridge,
-    ].join("/");
+  const info = element(svg, "g", { class: "route-info" });
+  const caption = element(info, "text", { y: -66, class: "map-caption" });
+  caption.textContent = "RUTA PREVISTA";
+  const route = element(info, "text", { class: "route-codes" });
+  const names = element(info, "text", { y: 34 });
+  element(info, "line", {
+    x1: -85,
+    x2: 85,
+    y1: 64,
+    y2: 64,
+    stroke: "#ffffff35",
+  });
+  const progress = element(info, "line", {
+    x1: -85,
+    y1: 64,
+    y2: 64,
+    stroke: "#efd5a4",
+    "stroke-width": 2,
+  });
+  let previous, previousLeg, size;
+  function draw(w, h, track, intro) {
+    const { ox, oy, scale, position, leg, from, to, t, path } = track;
+    const key = [w, h, position, intro].join("/");
     if (previous === key) return;
     previous = key;
     svg.style.opacity = ease(clamp((intro - 0.42) / 0.58));
-    svg.style.setProperty("--ink", 0.12 + 0.64 * mark.bridge);
-    const leg = mark.crossing < 0 ? passed : mark.crossing;
-    const t = mark.crossing < 0 ? 0 : (1 + mark.side * (leg % 2 ? -1 : 1)) / 2;
-    const from = stops[leg],
-      to = stops[leg + 1] ?? from;
-    const code = from === "VVI" ? to : from;
-    const f = from === "VVI" ? t : 1 - t;
-    const [x, y] = points[code];
-    // Follow the same quadratic arc used for the route ink. Pull back
-    // during each crossing, then descend towards the next airport.
-    const scale = Math.min(w / 520, h / 380) * (1 - 0.42 * mark.bridge);
-    const depth = 0.77 + 0.1 * Math.cos(progress * Math.PI);
-    const altitude = Math.min(h * 0.215, w * 0.15);
-    const py = cy + altitude * (1 - 0.32 * mark.bridge);
-    stem.setAttribute("y1", -altitude * 0.76);
-    stem.style.opacity = 1 - mark.bridge;
-    ground.setAttribute(
-      "transform",
-      `translate(${cx} ${py}) scale(${scale} ${scale * depth}) translate(${-x * f} ${-y * f + 84 * f * (1 - f)})`,
-    );
-    for (const [id, path] of Object.entries(routes)) {
-      path.classList.toggle("active", id === code);
+    chart.setAttribute("transform", `translate(${ox} ${oy})`);
+    if (size !== w + "/" + h) {
+      size = w + "/" + h;
+      ground.setAttribute("transform", `scale(${scale})`);
+      for (const { pin, leader, title, code, x, y } of pins) {
+        const direction = code === "GRU" ? 1 : -1;
+        const offset = direction * 22;
+        leader.setAttribute("x2", offset);
+        title.setAttribute("x", offset + direction * 5);
+        pin.setAttribute("transform", `translate(${scale * x} ${scale * y})`);
+      }
+      info.setAttribute(
+        "transform",
+        `translate(${w * 0.15} ${h * 0.5}) scale(${Math.min(1.15, w / 1100)})`,
+      );
     }
-    pin.setAttribute("transform", `translate(${cx} ${py})`);
-    title.style.opacity = caption.style.opacity = 1 - mark.bridge;
-    const city = t < 0.5 ? from : to;
-    if (title.dataset.code !== city) {
-      title.dataset.code = city;
-      title.textContent = city + "  ·  " + cities[city][2];
+    if (previousLeg !== leg) {
+      previousLeg = leg;
+      arc.setAttribute("d", path);
+      route.textContent = from + " → " + to;
+      names.textContent = cities[from][2] + " · " + cities[to][2];
+    }
+    progress.setAttribute("x2", -85 + 170 * ease(t));
+    for (const { pin, code, x, y } of pins) {
+      pin.classList.toggle("nearest", code === (t < 0.5 ? from : to));
+      const px = ox + scale * x,
+        py = oy + scale * y;
+      const proximity = Math.hypot(px - track.x, py - track.y);
+      const clear = ease(
+        clamp((proximity - track.span * 0.45) / (track.span * 0.28)),
+      );
+      const margin = ease(clamp((Math.abs(px / w - 0.5) - 0.21) / 0.055));
+      pin.style.opacity =
+        clear * margin * (code === from || code === to ? 1 : 0.46);
     }
   }
   return { draw, dispose: () => svg.remove() };
