@@ -59,6 +59,14 @@ Use only the layers a feature needs. Keep dependencies pointing inward.
 - **Adapters** implement browser integrations such as Web Audio, smooth scrolling and WebGL. Keep expensive renderers lazy-loaded.
 - **UI** uses React and Zustand's `useStore`. Keep transient interactions and DOM references local. Place feature-specific organisms and molecules beside their feature. [Shared UI](src/shared/ui) contains reusable atoms such as `Bar`, molecules such as `Tabs`, and the `Chapter` template. Pass chapter labels and content into the template.
 
+### Styles
+
+Keep component styles and responsive rules next to the JSX, for example `Hero.css` beside `Hero.jsx`. Put global typography, controls and panel defaults in [shared styles](src/shared/styles). Page layout belongs in [App.css](src/App.css). Map and scroll effects that span multiple chapters live in [flight UI](src/features/flight/ui).
+
+Register each stylesheet once in [style.css](src/style.css). Selectors are global, so scope new rules to the component and preserve the import order. The chapter grid loads last to resolve layout rules shared with the animated flight.
+
+### Tests
+
 Run `npm run test:unit` for fast domain and store checks. Run `npm run build && npm test` for the full suite, including Playwright against the built page and server access checks.
 
 ### Team portraits and proposal

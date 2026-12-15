@@ -1,0 +1,45 @@
+.pillars dt {
+  font-weight: 750;
+  border-top: 1px solid #ffffff32;
+  padding-top: 14px;
+}
+.pillars dd {
+  margin: 4px 0 18px;
+  color: #cfced2;
+}
+.portraits {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+  font-weight: 700;
+  gap: 3%;
+  padding-top: 15%;
+  margin: 20px 0;
+  font-size: clamp(12px, 1.1vw, 16px);
+}
+.shadows {
+  display: flex;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.28;
+}
+.shadows .silhouette {
+  width: 11.11%;
+  aspect-ratio: 1/2;
+  height: fit-content;
+}
+.shadows .silhouette:nth-child(even) {
+  margin-top: 4%;
+}
+.summary-download {
+  justify-self: center;
+}
+.summary-download:disabled {
+  background: #dedbd4;
+  color: #54545a;
+  cursor: default;
+  white-space: normal;
+  text-align: center;
+}

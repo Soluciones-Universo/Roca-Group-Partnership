@@ -1,0 +1,42 @@
+.explorer p {
+  margin-bottom: 22px;
+}
+
+#explorar {
+  scroll-margin-top: 10svh;
+}
+.slides {
+  display: grid;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+.slides > div {
+  grid-area: 1/1;
+  min-width: 0;
+  transition: transform 0.4s ease;
+}
+.slides > div + div {
+  transform: translateX(108%);
+}
+.slides[data-open="true"] > div:first-child {
+  transform: translateX(-108%);
+}
+.slides[data-open="true"] > div + div {
+  transform: none;
+}
+.explorer button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  font-weight: 650;
+  padding: 16px 0;
+  border-top: 1px solid #d2cec5;
+  text-align: left;
+}
+.explorer button svg:last-child {
+  margin-left: auto;
+}
+.explorer button:hover {
+  color: #aa193d;
+}

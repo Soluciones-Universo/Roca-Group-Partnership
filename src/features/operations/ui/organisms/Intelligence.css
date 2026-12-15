@@ -1,0 +1,54 @@
+.score {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 16px 0;
+}
+.score b {
+  font:
+    italic 76px/1 "Instrument Serif",
+    serif;
+}
+#breakdown button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34% 18px;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  border-top: 1px solid #d2cec5;
+  text-decoration: none;
+  padding: 15px 6px;
+}
+#breakdown button[aria-pressed="true"] {
+  font-weight: 800;
+  background: #e6e1d6;
+}
+#breakdown b {
+  text-align: right;
+}
+.meter {
+  background: #d1cbc1;
+  height: 9px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.meter span {
+  display: block;
+  background: #3b404e;
+  height: 100%;
+  border-radius: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .meter span {
+    transition: width 0.5s;
+  }
+}
+#priority {
+  margin-top: 20px;
+  border-top: 1px solid #d2cec5;
+  padding-top: 14px;
+}
+#priority p {
+  margin-top: 8px;
+}

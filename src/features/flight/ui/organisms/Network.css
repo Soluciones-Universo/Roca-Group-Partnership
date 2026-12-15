@@ -1,0 +1,9 @@
+#globe {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+#neosur figure {
+  text-align: center;
+  min-width: 0;
+}

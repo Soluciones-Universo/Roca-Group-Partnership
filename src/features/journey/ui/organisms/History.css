@@ -1,0 +1,28 @@
+section:not(#inicio) .note {
+  font-size: 13px;
+}
+.story article {
+  padding: 22px 0;
+  border-top: 1px solid #ffffff32;
+  color: #ceced6;
+}
+.story h3 {
+  font: 400 26px "Jost Variable";
+  letter-spacing: 0;
+  color: var(--paper);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.story a {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+@media (max-width: 820px) {
+  #historia {
+    gap: 0;
+  }
+  .story article {
+    padding-block: 18px;
+  }
+}
