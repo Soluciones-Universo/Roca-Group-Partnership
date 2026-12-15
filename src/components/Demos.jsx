@@ -31,7 +31,7 @@ export function Tabs({ id, labels, value, onChange }) {
     </div>
   );
 }
-export function Network({ reduced, onPilot }) {
+export function Network({ reduced }) {
   const [market, setMarket] = useState(0);
   const host = useRef(null),
     globe = useRef(null);
@@ -67,13 +67,14 @@ export function Network({ reduced, onPilot }) {
       demo={
         <figure>
           <div id="globe" ref={host} data-market={market}>
-            {failed ? "VVI ✈ GRU / EZE" : null}
+            {failed ? "VVI ✈ GRU / EZE / MIA / MAD" : null}
           </div>
           <figcaption>
             VVI · Viru Viru →{" "}
             {market ? "EZE · Buenos Aires" : "GRU · São Paulo"}
             <br />
-            Mapa ilustrativo. Los destinos son hipotéticos.
+            El mapa también muestra rutas hipotéticas a Miami (MIA) y Madrid
+            (MAD).
           </figcaption>
         </figure>
       }
@@ -112,14 +113,12 @@ export function Network({ reduced, onPilot }) {
           verificadas.
         </small>
       </div>
-      <a className="link" href="#reunion" onClick={onPilot}>
-        Evaluar conexiones ↗
-      </a>
     </Chapter>
   );
 }
 
-export function Cargo({ mode, setMode }) {
+export function Cargo() {
+  const [mode, setMode] = useState(0);
   const [guide, setGuide] = useState(null);
   const [dest, setDest] = useState("La Paz"),
     [values, setValues] = useState([45, 80, 60, 50]);
@@ -274,7 +273,8 @@ export function Cargo({ mode, setMode }) {
   );
 }
 
-export function Batches({ i, setBatch }) {
+export function Batches() {
+  const [i, setBatch] = useState(0);
   const [season, setSeason] = useState(10);
   const volume = i ? 18 : 25,
     freight = i ? 1440 : 1000;

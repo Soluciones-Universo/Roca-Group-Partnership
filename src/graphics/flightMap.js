@@ -23,7 +23,9 @@ export function createFlightMap(host) {
         ? [geometry.coordinates]
         : geometry.coordinates;
     const d = polygons
-      .filter(([[[x, y]]]) => x > -83 && x < -32 && y < 13 && y > -57)
+      .filter(([ring]) =>
+        ring.some(([x, y]) => x > -130 && x < 45 && y < 76 && y > -60),
+      )
       .flatMap((poly) =>
         poly.map(
           (ring) =>
@@ -56,27 +58,9 @@ export function createFlightMap(host) {
       y: 4,
       "text-anchor": code === "GRU" ? "start" : "end",
     });
-    title.textContent = code;
+    title.textContent =
+      code === "MIA" || code === "MAD" ? cities[code][2] : code;
     return { code, pin, leader, title, x, y };
-  });
-  const info = element(svg, "g", { class: "route-info" });
-  const caption = element(info, "text", { y: -66, class: "map-caption" });
-  caption.textContent = "RUTA PREVISTA";
-  const route = element(info, "text", { class: "route-codes" });
-  const names = element(info, "text", { y: 34 });
-  element(info, "line", {
-    x1: -85,
-    x2: 85,
-    y1: 64,
-    y2: 64,
-    stroke: "#ffffff35",
-  });
-  const progress = element(info, "line", {
-    x1: -85,
-    y1: 64,
-    y2: 64,
-    stroke: "#efd5a4",
-    "stroke-width": 2,
   });
   let previous, previousLeg, size;
   function draw(w, h, track, intro) {
@@ -96,18 +80,11 @@ export function createFlightMap(host) {
         title.setAttribute("x", offset + direction * 5);
         pin.setAttribute("transform", `translate(${scale * x} ${scale * y})`);
       }
-      info.setAttribute(
-        "transform",
-        `translate(${w * 0.15} ${h * 0.5}) scale(${Math.min(1.15, w / 1100)})`,
-      );
     }
     if (previousLeg !== leg) {
       previousLeg = leg;
       arc.setAttribute("d", path);
-      route.textContent = from + " → " + to;
-      names.textContent = cities[from][2] + " · " + cities[to][2];
     }
-    progress.setAttribute("x2", -85 + 170 * ease(t));
     for (const { pin, code, x, y } of pins) {
       pin.classList.toggle("nearest", code === (t < 0.5 ? from : to));
       const px = ox + scale * x,

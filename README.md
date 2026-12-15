@@ -26,3 +26,9 @@ Working repository of **Soluciones Informaticas Universo** (Alejandro, Carlos, F
 ## Landing page
 
 The landing page source lives at the repository root. With Node 24, run `npm ci`, `npm run dev`, and `npm run build`. The build output is `dist/` and can be deployed as a static Vite site. Booking and analytics are disabled; the interactive scenarios are illustrative. Run `npm test` after building (Chrome is required).
+
+### Team portraits and proposal
+
+Add the three formal portraits as `public/equipo/alejandro.webp`, `public/equipo/carlos.webp` and `public/equipo/fernando.webp`. Use a centered 4:5 crop. Each missing portrait falls back to a silhouette. Place the finished proposal summary at `public/sumario.pdf` to enable the single download. Restart Vite or rebuild after adding the files.
+
+The livery uses the [Cruzair wordmark](https://flycruzair.com/assets/cruzair-logo-520-Ck6CtySB.webp) and [tail emblem](https://flycruzair.com/assets/cruzair-logo-mark-BnnhSTK6.png) from the airline's site.

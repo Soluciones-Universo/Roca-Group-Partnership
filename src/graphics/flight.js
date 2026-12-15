@@ -1,3 +1,4 @@
+import { runway } from "./runway";
 import { createChoreography } from "./choreography";
 import { routeAt, traceRoute } from "./route";
 import * as T from "three";
@@ -34,7 +35,7 @@ function reflections(renderer) {
   return result;
 }
 
-export function fly(host, art) {
+export function fly(host, ...images) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", { antialias: true, alpha: true });
   if (!context) return;
@@ -46,7 +47,9 @@ export function fly(host, art) {
   });
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(36, 1, 0.6, 260);
-  const plane = buildJet(art);
+  const plane = buildJet(...images);
+  const strips = [runway(false), runway(true)];
+  scene.add(...strips);
   const fans = plane.children.filter((c) => c.name === "fan");
   const environment = reflections(renderer);
   scene.environment = environment.texture;
@@ -103,6 +106,7 @@ export function fly(host, art) {
   const bounds = [];
   for (const sign of [-1, 1]) {
     for (const [x, y, z] of [
+      [13, -5, 0],
       [19, -0.5, 0],
       [14, 2, 1],
       [-19, 1, 0],
@@ -133,6 +137,8 @@ export function fly(host, art) {
     mx = 0,
     my = 0,
     scroll = scrollY,
+    reverse = false,
+    direction = 0,
     stopped = false;
   function wake() {
     if (!raf && !stopped && !document.hidden) raf = requestAnimationFrame(draw);
@@ -140,13 +146,13 @@ export function fly(host, art) {
   function measure() {
     heroHeight = hero.offsetHeight;
     networkStart = network.getBoundingClientRect().top + scrollY;
+    endScroll = document.documentElement.scrollHeight - h;
+    finalY =
+      finale.getBoundingClientRect().top +
+      scrollY +
+      finale.offsetHeight / 2 -
+      endScroll;
     if (w <= 820) {
-      endScroll = document.documentElement.scrollHeight - h;
-      finalY =
-        finale.getBoundingClientRect().top +
-        scrollY +
-        finale.offsetHeight / 2 -
-        endScroll;
       wake();
       return;
     }
@@ -198,6 +204,11 @@ export function fly(host, art) {
       return;
     }
     prev = ms;
+    if (Math.abs(scrollY - scroll) > 1) reverse = scrollY < scroll;
+    direction +=
+      Math.sign(Number(reverse) - direction) *
+      Math.min(delta / 360, Math.abs(Number(reverse) - direction));
+    const turnBack = ease(direction);
     scroll += (scrollY - scroll) * (1 - Math.exp(-delta / 66));
     if (Math.abs(scrollY - scroll) < 0.35) scroll = scrollY;
     px += (mx - px) * 0.1;
@@ -206,16 +217,28 @@ export function fly(host, art) {
     const mobile = w <= 820;
 
     // From the river dolphin to the macaw as the route network takes flight.
-    plane.userData.setLivery(
-      ease(clamp((scroll + h * 0.95 - networkStart) / (h * 0.9))),
+    const change = ease(clamp((scroll + h * 0.95 - networkStart) / (h * 0.9)));
+    plane.userData.setLivery(change);
+    const flourish = Math.sin(Math.PI * change);
+    const finish = clamp(
+      1 - (endScroll - scroll) / (h * (mobile ? 0.36 : 0.52)),
     );
-    // Reverse the opening camera move as the last stretch of runway enters.
-    const finish = mobile
-      ? clamp(1 - (endScroll - scroll) / (heroHeight * 0.46))
-      : 0;
-    const intro =
-      ease(clamp(scroll / (heroHeight * (mobile ? 0.46 : 0.68)))) *
-      (1 - ease(finish));
+    const departure = clamp(scroll / (heroHeight * (mobile ? 0.46 : 0.68)));
+    const airborne = Math.min(departure, 1 - finish);
+    const intro = ease(clamp((airborne - 0.22) / 0.78));
+    const lift = ease(clamp((airborne - 0.06) / 0.28));
+    const gear = plane.userData.gear;
+    gear.visible = airborne < 0.45;
+    gear.position.y = 4 * ease(clamp((airborne - 0.25) / 0.2));
+    plane.rotation.z = 0.115 * lift * (1 - intro);
+    for (const [i, strip] of strips.entries()) {
+      strip.visible = airborne < 0.34 && i === Number(finish > 0);
+      if (strip.visible) {
+        strip.position.x = (i ? 1 : -1) * airborne * 105;
+        strip.position.y = -5 - 6 * lift;
+        strip.material.opacity = 1 - ease(clamp((airborne - 0.15) / 0.19));
+      }
+    }
     const reveal = 1 - ease(clamp(scroll / (heroHeight * 0.245)));
     let { az, el, dist, bank, width } = openingShot;
     let mapSpan = 0;
@@ -231,7 +254,7 @@ export function fly(host, art) {
       az += (Math.PI - az) * intro;
       el += (1.48 - el) * intro;
       bank += (route.heading - bank) * intro;
-      wakeTrail.draw(scroll, w, heroHeight, size, finish);
+      wakeTrail.draw(scroll, w, heroHeight, size, finish, reverse, turnBack);
       host.style.setProperty(
         "--flight",
         1 -
@@ -244,28 +267,34 @@ export function fly(host, art) {
       mapSpan = track.span;
       choreography.render(scroll);
       cx = w * 0.5 * (1 - intro) + track.x * intro;
-      cy = 0.337 * heroHeight * (1 - intro) + track.y * intro;
+      cy =
+        (finish ? finalY : 0.317 * heroHeight) * (1 - intro) + track.y * intro;
       // Keep the fuselage broadside between turns. Compensate for the
       // projected nose angle so its bearing still follows the chart.
       const turn = ease(clamp(Math.min(track.t, 1 - track.t) / 0.16));
       const southNorth = Math.abs(Math.sin(track.heading));
       const overhead = ease(clamp((southNorth - 0.74) / 0.26));
       const elevation = 0.85 - 0.64 * turn * (1 - overhead);
-      const side = track.from === "VVI" ? 0 : Math.PI;
-      const approach = track.t < 0.5 ? -Math.PI / 2 : Math.PI / 2;
-      const view =
-        side + approach * (1 - turn) + 0.24 * Math.sin(track.heading) * turn;
+      const view = Math.atan2(
+        0.25 * Math.sin(track.heading),
+        Math.cos(track.heading),
+      );
       const projected = Math.atan2(
         Math.sin(view) * Math.sin(elevation),
         Math.cos(view),
       );
       const roll = projected - track.heading;
-      az += (view + Math.PI * 2 - az) * intro;
+      az += Math.atan2(Math.sin(view - az), Math.cos(view - az)) * intro;
       el += (elevation - el) * intro;
       bank += (Math.atan2(Math.sin(roll), Math.cos(roll)) - bank) * intro;
       flightMap?.draw(w, h, track, intro);
     }
-    const drift = mobile ? 1 : 1 - intro;
+    // Orbit over the wings when changing direction so the cabin stays upright.
+    az += Math.PI * turnBack * intro;
+    el += (1.48 - el) * Math.sin(turnBack * Math.PI) * intro;
+    az += flourish * 0.42;
+    bank += flourish * 0.22;
+    const drift = 0.35 * (1 - intro);
     const skyShift = 0.5 + 0.5 * Math.sin(az - 1.9);
     host.style.setProperty("--cx", cx + "px");
     host.style.setProperty("--cy", cy + "px");
@@ -354,7 +383,7 @@ export function fly(host, art) {
     flightMap?.dispose();
     wakeTrail.dispose();
     canvas.remove();
-    plane.traverse((obj) => {
+    scene.traverse((obj) => {
       obj.geometry?.dispose();
       obj.material?.map?.dispose();
       obj.material?.emissiveMap?.dispose();
