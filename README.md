@@ -21,3 +21,7 @@ Working repository of **Soluciones Informaticas Universo** (Alejandro, Carlos, F
 3. Third-party companies in the research are **examples of the market**, not our clients, partners or products. Never imply otherwise.
 4. Only cite an example marked *verified*.
 5. Keep this repository private.
+
+## Landing page
+
+The landing page source lives at the repository root. With Node 24, run `npm ci`, `npm run dev`, and `npm run build`. The build output is `dist/` and can be deployed as a static Vite site. Booking and analytics are disabled; the interactive scenarios are illustrative. Run `npm test` after building (Chrome is required).
