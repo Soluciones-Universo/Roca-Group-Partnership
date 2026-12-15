@@ -1,4 +1,4 @@
-import { clamp, ease } from "./shots";
+import { clamp, ease } from "../domain/shots";
 
 // The camera and the page use the same reversible playhead. Use the
 // untranslated tracks as measurement references, never the animated layers.

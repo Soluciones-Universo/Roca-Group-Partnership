@@ -1,8 +1,8 @@
 import atlas from "world-atlas/countries-110m.json";
 import { feature } from "topojson-client";
-import { clamp, ease } from "./shots.js";
+import { clamp, ease } from "../domain/shots.js";
 
-import { cities, airports, project } from "./navigation.js";
+import { cities, airports, project } from "../domain/navigation.js";
 const ns = "http://www.w3.org/2000/svg";
 function element(parent, tag, attrs) {
   const node = document.createElementNS(ns, tag);

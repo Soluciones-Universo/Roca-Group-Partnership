@@ -1,4 +1,4 @@
-import { cities } from "./navigation";
+import { cities } from "../domain/navigation";
 import { Vector3 } from "three";
 import atlas from "world-atlas/countries-110m.json";
 import { mesh } from "topojson-client";

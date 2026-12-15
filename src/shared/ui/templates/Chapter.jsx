@@ -1,19 +1,12 @@
 import { useRef, useState } from "react";
-const labels = {
-  cruzair: "Explorar áreas",
-  neosur: "Mapa de rutas",
-  logistica: "Cotizar carga",
-  mantenimiento: "Ver órdenes",
-  agroenergia: "Comparar lotes",
-  inteligencia: "Ver tablero",
-  reunion: "Equipo",
-};
 
-export default function Chapter({
+export function Chapter({
   id,
   children,
   demo,
   demoId,
+  demoLabel,
+  summaryLabel = "Resumen",
   closing,
   active,
   onChange,
@@ -43,14 +36,14 @@ export default function Chapter({
         aria-label="Vista del capítulo"
       >
         <button aria-pressed={!showDemo} onClick={() => switchPage(false)}>
-          {id === "reunion" ? "Pilares" : "Resumen"}
+          {summaryLabel}
         </button>
         <button
           id={demoId}
           aria-pressed={showDemo}
           onClick={() => switchPage(true)}
         >
-          {labels[id]} →
+          {demoLabel} →
         </button>
       </div>
       <div className="beat" data-beat="copy" inert={showDemo}>
@@ -61,31 +54,5 @@ export default function Chapter({
       </div>
       {closing}
     </section>
-  );
-}
-
-export function Info({ title, children, className }) {
-  const panel = useRef(null);
-  return (
-    <div className={className}>
-      <button className="info-open" onClick={() => panel.current.showModal()}>
-        {title} →
-      </button>
-      <dialog
-        ref={panel}
-        className="info"
-        aria-label={title}
-        data-lenis-prevent=""
-        onClick={(e) => {
-          if (e.target === panel.current) panel.current.close();
-        }}
-      >
-        <article>
-          <button onClick={() => panel.current.close()}>← Volver</button>
-          <h3>{title}</h3>
-          {children}
-        </article>
-      </dialog>
-    </div>
   );
 }

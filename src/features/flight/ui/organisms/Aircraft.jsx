@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-export default function Aircraft({ reduced }) {
+export function Aircraft({ reduced }) {
   const ref = useRef(null);
   useEffect(() => {
     const host = ref.current;
@@ -20,7 +20,7 @@ export default function Aircraft({ reduced }) {
       await image.decode();
       return image;
     });
-    Promise.all([import("../graphics/flight"), ...assets])
+    Promise.all([import("../../adapters/flight"), ...assets])
       .then(([{ fly }, ...images]) => {
         if (!disposed) {
           cleanup = fly(host, ...images);

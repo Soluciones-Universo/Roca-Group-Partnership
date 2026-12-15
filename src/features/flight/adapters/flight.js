@@ -1,10 +1,10 @@
 import { runway } from "./runway";
 import { createChoreography } from "./choreography";
-import { routeAt, traceRoute } from "./route";
+import { routeAt, traceRoute } from "../domain/route";
 import * as T from "three";
 import { buildJet } from "./jet";
-import { flightPosition, trackAt } from "./navigation";
-import { openingShot, clamp, ease } from "./shots";
+import { flightPosition, trackAt } from "../domain/navigation";
+import { openingShot, clamp, ease } from "../domain/shots";
 
 // A high dynamic range sky with a warm western horizon and a darker ground
 // hemisphere. The convolution is generated once and shared by the whole jet.

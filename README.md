@@ -40,6 +40,27 @@ Working repository of **Soluciones Informaticas Universo** (Alejandro, Carlos, F
 
 The landing page source lives at the repository root. With Node 24, run `npm ci`, `npm run dev`, and `npm run build`. The build output is `dist/` and can be deployed as a static Vite site. Booking and analytics are disabled; the interactive scenarios are illustrative. Run `npm test` after building (Chrome is required).
 
+### Frontend architecture
+
+[`src/main.jsx`](src/main.jsx) wires the browser entry point and dependencies. [`src/App.jsx`](src/App.jsx) composes the landing page and sets the chapter order. Each folder under [`src/features`](src/features) owns one part of the experience.
+
+| Feature | Responsibility |
+| --- | --- |
+| `journey` | Navigation, history audio, team and page controls |
+| `flight` | Route geometry, aircraft rendering and network explorer |
+| `cargo` | Quotes, demo waybills and tracking |
+| `operations` | Area explorer, document receipts and the independent daily report |
+| `agroenergy` | Batch cost comparison and inventory example |
+
+Use only the layers a feature needs. Keep dependencies pointing inward.
+
+- **Domain** holds pure rules and scenario data. Keep React, Zustand, browser APIs and rendering libraries outside it.
+- **Application** exposes actions through vanilla Zustand stores. Inject external dependencies as functions. For example, [the cargo store](src/features/cargo/application/cargo.js) accepts a `nextGuide` function. The entry point supplies a [demo generator](src/features/cargo/adapters/demoGuide.js) and tests supply a deterministic one.
+- **Adapters** implement browser integrations such as Web Audio, smooth scrolling and WebGL. Keep expensive renderers lazy-loaded.
+- **UI** uses React and Zustand's `useStore`. Keep transient interactions and DOM references local. Place feature-specific organisms and molecules beside their feature. [Shared UI](src/shared/ui) contains reusable atoms such as `Bar`, molecules such as `Tabs`, and the `Chapter` template. Pass chapter labels and content into the template.
+
+Run `npm run test:unit` for fast domain and store checks. Run `npm run build && npm test` for the full suite, including Playwright against the built page and server access checks.
+
 ### Team portraits and proposal
 
 Add the three formal portraits as `public/equipo/alejandro.webp`, `public/equipo/carlos.webp` and `public/equipo/fernando.webp`. Use a centered 4:5 crop. Each missing portrait falls back to a silhouette. The website downloads `public/sumario.pdf`, a copy of the proposal PDF in `docs/propuesta-alianza-tecnologica/`. Replace that copy whenever the proposal PDF changes, then rebuild the site.
